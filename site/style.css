@@ -83,8 +83,8 @@ h1 em { font-style: normal; white-space: nowrap; }
 .sign p { margin: 16px 0 0; color: var(--on-violet); font-size: .9375rem; }
 .sign p a { color: var(--white); font-weight: 700; }
 
-/* The tool's own banner: the server room the signs point into. Its left part is blank, so it is cropped right. */
-.racks { height: clamp(100px, 11vw, 160px); background: #1c2023 url(assets/banner.jpg) right center / cover no-repeat; border-top: 6px solid var(--ink); }
+/* The server room the signs point into. Vector, so sharp at any width. */
+.racks { height: clamp(100px, 11vw, 160px); background: #1c2023 url(racks.svg) right center / auto 100% no-repeat; border-top: 6px solid var(--ink); }
 
 .route { background: var(--ink); color: var(--white); padding-block: var(--pad); }
 .route ol { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; }

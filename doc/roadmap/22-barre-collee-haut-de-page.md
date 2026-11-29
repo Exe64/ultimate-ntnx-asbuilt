@@ -29,6 +29,7 @@ Garder la navigation à portée sur la page de présentation (suite du plan #21)
 ### Inclus
 - Barre collée en haut, plus fine au défilement ; sur mobile, une ligne (logo, Télécharger, Ko-fi, langue).
 - Bouton « Haut de page » après le premier écran.
+- Ajout du 2026-11-29 : bandeau flou (`banner.jpg`, 1024 px étirés) remplacé par un dessin vectoriel, `site/racks.svg` (généré par `site/racks.py`).
 
 ### Hors scope
 - Menu latéral (écarté : pas assez de marge, doublon du menu).
@@ -36,6 +37,7 @@ Garder la navigation à portée sur la page de présentation (suite du plan #21)
 ## Étapes
 
 - [x] Étape 1 — Barre collée et bouton (S · standard → Sonnet)
+- [x] Étape 2 — Bandeau vectoriel à la place de l'image (XS · standard → Sonnet)
 - [x] 🧪 Tests — Rédiger et exécuter la procédure de test
 - [ ] ✅ Validation — Vérifier les résultats des tests et clôturer
 
@@ -55,6 +57,7 @@ Vérification faite dans la même session, sans agent vérificateur indépendant
 | 2026-11-29 | Seuil | Un seul changement d'état, pas de clignotement | 1 | PASS |
 | 2026-11-29 | Lien « Télécharger » | Titre visible sous la barre | Conforme | PASS |
 | 2026-11-29 | Bouton haut de page | Caché en haut, visible plus bas, ramène à 0 | Conforme | PASS |
+| 2026-11-29 | Bandeau à 2560, 1440, 390 px | Net, baies entières, aucune erreur HTTP | Conforme | PASS |
 | 2026-11-29 | Débordement, erreurs, `bun test` | Aucun, 42/42 | Conforme | PASS |
 
 ## Journal de session
