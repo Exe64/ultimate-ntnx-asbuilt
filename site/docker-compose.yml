@@ -1,0 +1,27 @@
+# On vps-ovh-apps, from the repository root: docker compose -f site/docker-compose.yml up -d --build
+name: ultimate-asbuilt-site
+
+services:
+  site:
+    build:
+      context: ..
+      dockerfile: site/Dockerfile
+    container_name: ultimate-asbuilt-site
+    restart: unless-stopped
+    networks:
+      - web_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=web_network"
+      - "traefik.http.routers.asbuilt-http.rule=Host(`ultimate-asbuilt.hci-toolbox.fr`)"
+      - "traefik.http.routers.asbuilt-http.entrypoints=web"
+      - "traefik.http.routers.asbuilt-http.middlewares=asbuilt-https"
+      - "traefik.http.middlewares.asbuilt-https.redirectscheme.scheme=https"
+      - "traefik.http.routers.asbuilt.rule=Host(`ultimate-asbuilt.hci-toolbox.fr`)"
+      - "traefik.http.routers.asbuilt.entrypoints=websecure"
+      - "traefik.http.routers.asbuilt.tls.certresolver=myresolver"
+      - "traefik.http.services.asbuilt.loadbalancer.server.port=80"
+
+networks:
+  web_network:
+    external: true

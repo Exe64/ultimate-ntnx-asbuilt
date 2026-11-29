@@ -9,3 +9,8 @@ build/
 artifacts/
 dist-web/
 .hutch/
+
+# Impeccable: only the surface briefs are kept.
+.impeccable/*
+!.impeccable/surfaces/
+!.impeccable/config.json

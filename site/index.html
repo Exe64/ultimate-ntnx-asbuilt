@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultimate As-Built Generator: Nutanix as-built documents in Word</title>
+<meta name="description" content="A ready-to-deliver Word as-built document for your Nutanix environment, Prism Central and its clusters, in minutes. Free, read-only, GPL-3.0.">
+<meta name="theme-color" content="#4a2fc4">
+<link rel="canonical" href="https://ultimate-asbuilt.hci-toolbox.fr/">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preload" href="fonts/overpass-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  // Stored choice first, then the browser language; set before first paint so the other language never flashes.
+  (() => {
+    let l; try { l = localStorage.getItem('lang'); } catch {}
+    document.documentElement.lang = l === 'fr' || l === 'en' ? l : (navigator.language || '').startsWith('fr') ? 'fr' : 'en';
+  })();
+</script>
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="fr">Aller au contenu</span></a>
+
+<header class="bar">
+  <a class="brand" href="#main"><img src="assets/logo.png" alt="" width="40" height="40">Ultimate As-Built Generator</a>
+  <nav>
+    <a href="#document"><span lang="en">Contents</span><span lang="fr">Sommaire</span></a>
+    <a href="#download"><span lang="en">Download</span><span lang="fr">Télécharger</span></a>
+    <a href="https://github.com/Exe64/ultimate-ntnx-asbuilt">GitHub</a>
+    <span class="langs" role="group" aria-label="Language / Langue">
+      <button type="button" data-set="en" aria-label="English">EN</button>
+      <button type="button" data-set="fr" aria-label="Français">FR</button>
+    </span>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>
+          <span lang="en">Your Nutanix <em>as-built</em>, ready to hand over.</span>
+          <span lang="fr">Votre <em>as-built</em> Nutanix, prêt à livrer.</span>
+        </h1>
+        <p class="lead">
+          <span lang="en">It reads Prism Central and its clusters, then writes the Word document in your template, with diagrams drawn from the actual configuration. In minutes, not screenshot by screenshot.</span>
+          <span lang="fr">L'outil lit Prism Central et ses clusters, puis rédige le document Word dans votre modèle, avec des schémas tirés de la configuration réelle. En quelques minutes, au lieu de recopier Prism écran par écran.</span>
+        </p>
+      </div>
+
+      <div class="sign">
+        <a class="go" id="primary" href="https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/latest/download/ultimate-asbuilt-windows-x64-Setup.zip">
+          <span class="go-label">
+            <span class="go-verb"><span lang="en">Download</span><span lang="fr">Télécharger</span></span>
+            <span class="go-os" id="primary-os">Windows 11</span>
+          </span>
+          <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 6v32M10 25l14 14 14-14" fill="none" stroke="currentColor" stroke-width="6"/></svg>
+        </a>
+        <p><a href="#download"><span lang="en">Other systems: macOS, Linux, portable</span><span lang="fr">Autres systèmes : macOS, Linux, portable</span></a></p>
+        <p>
+          <span lang="en">Free and open source (GPL-3.0). Nothing to install on Prism.</span>
+          <span lang="fr">Libre et gratuit (GPL-3.0). Rien à installer sur Prism.</span>
+        </p>
+      </div>
+    </div>
+    <div class="racks" aria-hidden="true"></div>
+  </section>
+
+  <section class="route" aria-labelledby="route-h">
+    <div class="wrap">
+      <h2 id="route-h"><span lang="en">From Prism to the .docx</span><span lang="fr">De Prism au .docx</span></h2>
+      <ol>
+        <li>
+          <h3><span lang="en">Connect</span><span lang="fr">Connecter</span></h3>
+          <p><span lang="en">Prism Central address and a read-only account.</span><span lang="fr">Adresse de Prism Central et un compte en lecture seule.</span></p>
+        </li>
+        <li>
+          <h3><span lang="en">Detect</span><span lang="fr">Détecter</span></h3>
+          <p><span lang="en">Every cluster registered on Prism Central is found and documented.</span><span lang="fr">Chaque cluster enregistré sur Prism Central est trouvé et documenté.</span></p>
+        </li>
+        <li class="optional">
+          <h3><span lang="en">Add Prism Element</span><span lang="fr">Ajouter Prism Element</span></h3>
+          <p><span lang="en">Optional, you can skip it: high availability, storage pool names, ILM thresholds, legacy protection domains.</span><span lang="fr">Facultatif, vous pouvez passer : haute disponibilité, noms des pools, seuils ILM, protection domains hérités.</span></p>
+        </li>
+        <li class="arrive">
+          <h3><span lang="en">Generate</span><span lang="fr">Générer</span></h3>
+          <p><span lang="en">Add customer, site and switches, then get the .docx.</span><span lang="fr">Ajoutez client, site et switchs, puis récupérez le .docx.</span></p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="shots" aria-labelledby="shots-h">
+    <div class="wrap">
+      <h2 id="shots-h"><span lang="en">What you hand over</span><span lang="fr">Ce que vous livrez</span></h2>
+      <div class="gallery">
+        <figure class="wide">
+          <a href="screenshots/document.png"><img src="screenshots/document.png" alt="" width="2443" height="1127" loading="lazy">
+          <figcaption><span lang="en">Cover and contents of a generated document, from a lab environment (document in French).</span><span lang="fr">Couverture et sommaire d'un document généré, sur un environnement de lab.</span></figcaption></a>
+        </figure>
+        <figure>
+          <a href="screenshots/diagram.png"><img src="screenshots/diagram.png" alt="" width="620" height="318" loading="lazy">
+          <figcaption><span lang="en">Logical design diagram drawn from the collected data.</span><span lang="fr">Schéma de conception logique dessiné à partir des données collectées.</span></figcaption></a>
+        </figure>
+        <figure>
+          <a href="screenshots/collect.png"><img src="screenshots/collect.png" alt="" width="949" height="284" loading="lazy">
+          <figcaption><span lang="en">Optional Prism Element add-ons, cluster by cluster.</span><span lang="fr">Compléments Prism Element facultatifs, cluster par cluster.</span></figcaption></a>
+        </figure>
+        <figure class="wide">
+          <a href="screenshots/app.png"><img src="screenshots/app.png" alt="" width="949" height="760" loading="lazy">
+          <figcaption><span lang="en">The tool: connect to Prism Central, resume or compare a collection.</span><span lang="fr">L'outil : se connecter à Prism Central, reprendre ou comparer une collecte.</span></figcaption></a>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="directory" id="document" aria-labelledby="dir-h">
+    <div class="wrap">
+      <h2 id="dir-h"><span lang="en">What the document holds</span><span lang="fr">Ce que contient le document</span></h2>
+      <p class="intro">
+        <span lang="en">The real section list of the tool. You tick the ones you want before generating.</span>
+        <span lang="fr">La vraie liste des sections de l'outil. Vous cochez celles que vous voulez avant de générer.</span>
+      </p>
+      <p class="legend"><span class="opt-mark" aria-hidden="true"></span><span lang="en">Optional, unticked by default</span><span lang="fr">Facultative, décochée par défaut</span></p>
+      <div class="boards">
+<!-- directory:start -->
+        <div class="board">
+          <h3><small><span lang="en">Once per Prism Central</span><span lang="fr">Une fois par Prism Central</span></small><span lang="en">Prism Central</span><span lang="fr">Prism Central</span></h3>
+          <ul>
+            <li><span><span lang="en">Prism Central Information</span><span lang="fr">Informations du Prism Central</span></span></li>
+            <li><span><span lang="en">Prism Central Addressing</span><span lang="fr">Adressage du Prism Central</span></span></li>
+            <li><span><span lang="en">Prism Central CPU and Memory</span><span lang="fr">CPU et mémoire du Prism Central</span></span></li>
+            <li><span><span lang="en">Prism Central Versions</span><span lang="fr">Versions du Prism Central</span></span></li>
+            <li><span><span lang="en">High Level Overview</span><span lang="fr">Vue d'ensemble</span></span></li>
+            <li><span><span lang="en">Registered Clusters</span><span lang="fr">Clusters enregistrés</span></span></li>
+            <li><span><span lang="en">Accounts, Roles and Directories</span><span lang="fr">Comptes, rôles et annuaires</span></span></li>
+            <li class="opt"><span><span lang="en">Categories</span><span lang="fr">Catégories</span></span></li>
+            <li><span><span lang="en">VM Placement Rules</span><span lang="fr">Règles de placement des VM</span></span></li>
+            <li><span><span lang="en">VM Startup Order</span><span lang="fr">Ordre de démarrage des VM</span></span></li>
+            <li><span><span lang="en">Prism Central Backup</span><span lang="fr">Sauvegarde du Prism Central</span></span></li>
+            <li><span><span lang="en">LCM Configuration</span><span lang="fr">Configuration LCM</span></span></li>
+            <li><span><span lang="en">Protection Policies</span><span lang="fr">Politiques de protection</span></span></li>
+            <li><span><span lang="en">Recovery Plans</span><span lang="fr">Plans de reprise</span></span></li>
+            <li><span><span lang="en">Alert Email Configuration</span><span lang="fr">Alertes par e-mail</span></span></li>
+            <li class="opt"><span><span lang="en">Storage Policies</span><span lang="fr">Politiques de stockage</span></span></li>
+            <li class="opt"><span><span lang="en">Custom Alert Policies</span><span lang="fr">Politiques d'alerte personnalisées</span></span></li>
+            <li class="opt"><span><span lang="en">Flow Virtual Networking</span><span lang="fr">Flow Virtual Networking</span></span></li>
+            <li class="opt"><span><span lang="en">Catalog</span><span lang="fr">Catalogue</span></span></li>
+            <li class="opt"><span><span lang="en">iSCSI Clients</span><span lang="fr">Clients iSCSI</span></span></li>
+            <li><span><span lang="en">Licensing</span><span lang="fr">Licences</span></span></li>
+            <li><span><span lang="en">Images</span><span lang="fr">Images</span></span></li>
+            <li><span><span lang="en">Flow Network Security Policies</span><span lang="fr">Flow : politiques de sécurité réseau</span></span></li>
+            <li><span><span lang="en">Flow Virtual Private Clouds</span><span lang="fr">Flow : VPC</span></span></li>
+            <li><span><span lang="en">Nutanix Files</span><span lang="fr">Nutanix Files</span></span></li>
+            <li><span><span lang="en">Nutanix Objects</span><span lang="fr">Nutanix Objects</span></span></li>
+            <li><span><span lang="en">Nutanix Volumes</span><span lang="fr">Nutanix Volumes</span></span></li>
+          </ul>
+        </div>
+        <div class="board">
+          <h3><small><span lang="en">Once per Prism Central</span><span lang="fr">Une fois par Prism Central</span></small><span lang="en">Security and Access</span><span lang="fr">Sécurité et accès</span></h3>
+          <ul>
+            <li><span><span lang="en">Custom Roles</span><span lang="fr">Rôles personnalisés</span></span></li>
+            <li class="opt"><span><span lang="en">Access Rights</span><span lang="fr">Droits d'accès</span></span></li>
+            <li class="opt"><span><span lang="en">STIG Compliance</span><span lang="fr">Conformité STIG</span></span></li>
+            <li class="opt"><span><span lang="en">Failed STIG Controls</span><span lang="fr">Contrôles STIG non conformes</span></span></li>
+            <li><span><span lang="en">Authentication Configuration</span><span lang="fr">Configuration d'authentification</span></span></li>
+            <li><span><span lang="en">Local Accounts</span><span lang="fr">Comptes locaux</span></span></li>
+          </ul>
+        </div>
+        <div class="board">
+          <h3><small><span lang="en">For each cluster</span><span lang="fr">Pour chaque cluster</span></small><span lang="en">Environment Build</span><span lang="fr">Construction de l'environnement</span></h3>
+          <ul>
+            <li><span><span lang="en">Site Installation Details</span><span lang="fr">Détails d'implantation</span></span></li>
+            <li><span><span lang="en">High Level Overview</span><span lang="fr">Vue d'ensemble du cluster</span></span></li>
+            <li><span><span lang="en">Node Physical Port Layout</span><span lang="fr">Schéma des ports physiques</span></span></li>
+            <li><span><span lang="en">Network Cabling Diagram</span><span lang="fr">Schéma de câblage</span></span></li>
+            <li><span><span lang="en">Node Port Layout</span><span lang="fr">Raccordement des ports</span></span></li>
+          </ul>
+        </div>
+        <div class="board">
+          <h3><small><span lang="en">For each cluster</span><span lang="fr">Pour chaque cluster</span></small><span lang="en">Hypervisor Host Design</span><span lang="fr">Conception des hôtes</span></h3>
+          <ul>
+            <li><span><span lang="en">Logical Design</span><span lang="fr">Conception logique</span></span></li>
+            <li><span><span lang="en">AHV Host Information</span><span lang="fr">Adressage des hôtes</span></span></li>
+            <li><span><span lang="en">Host Details</span><span lang="fr">Versions d'hyperviseur</span></span></li>
+            <li><span><span lang="en">Management Server</span><span lang="fr">Serveur de management</span></span></li>
+            <li><span><span lang="en">Host Model Information</span><span lang="fr">Modèles et numéros de série</span></span></li>
+            <li><span><span lang="en">Blocks</span><span lang="fr">Blocs</span></span></li>
+            <li><span><span lang="en">Host CPU and Memory</span><span lang="fr">CPU et mémoire</span></span></li>
+            <li><span><span lang="en">BIOS and BMC</span><span lang="fr">BIOS et BMC</span></span></li>
+            <li><span><span lang="en">Versions and Firmware</span><span lang="fr">Versions et firmwares</span></span></li>
+          </ul>
+        </div>
+        <div class="board">
+          <h3><small><span lang="en">For each cluster</span><span lang="fr">Pour chaque cluster</span></small><span lang="en">Nutanix Configuration</span><span lang="fr">Configuration Nutanix</span></h3>
+          <ul>
+            <li><span><span lang="en">Cluster Information</span><span lang="fr">Informations du cluster</span></span></li>
+            <li><span><span lang="en">Networks</span><span lang="fr">Réseaux</span></span></li>
+            <li class="opt"><span><span lang="en">VM Network Info</span><span lang="fr">Réseaux des VMs</span></span></li>
+            <li><span><span lang="en">Detailed Networking</span><span lang="fr">Réseau détaillé</span></span></li>
+            <li><span><span lang="en">Uplink Bonds</span><span lang="fr">Bonds et uplinks</span></span></li>
+            <li><span><span lang="en">Network Segmentation</span><span lang="fr">Segmentation réseau</span></span></li>
+            <li><span><span lang="en">High Availability</span><span lang="fr">Haute disponibilité</span></span></li>
+            <li><span><span lang="en">Cluster License</span><span lang="fr">Licences du cluster</span></span></li>
+            <li><span><span lang="en">Storage Containers</span><span lang="fr">Containers de stockage</span></span></li>
+            <li><span><span lang="en">Container Options</span><span lang="fr">Options des containers</span></span></li>
+            <li><span><span lang="en">Storage Resiliency</span><span lang="fr">Résilience du stockage</span></span></li>
+            <li><span><span lang="en">Storage Pools</span><span lang="fr">Pools de stockage</span></span></li>
+            <li><span><span lang="en">Disk Information</span><span lang="fr">Disques</span></span></li>
+            <li class="opt"><span><span lang="en">Capacity per Disk</span><span lang="fr">Capacité par disque</span></span></li>
+            <li><span><span lang="en">Controller VM Settings</span><span lang="fr">Configuration des CVMs</span></span></li>
+            <li class="opt"><span><span lang="en">SNMP</span><span lang="fr">SNMP</span></span></li>
+            <li class="opt"><span><span lang="en">SNMP Traps</span><span lang="fr">Traps SNMP</span></span></li>
+            <li><span><span lang="en">SMTP</span><span lang="fr">SMTP</span></span></li>
+            <li><span><span lang="en">Remote Syslog</span><span lang="fr">Syslog</span></span></li>
+            <li><span><span lang="en">HTTP Proxy</span><span lang="fr">Proxy HTTP</span></span></li>
+            <li><span><span lang="en">SSL Certificate</span><span lang="fr">Certificat SSL</span></span></li>
+            <li><span><span lang="en">Encryption</span><span lang="fr">Chiffrement</span></span></li>
+            <li><span><span lang="en">Authentication</span><span lang="fr">Authentification</span></span></li>
+            <li><span><span lang="en">Data Protection</span><span lang="fr">Protection des données</span></span></li>
+            <li><span><span lang="en">Witness</span><span lang="fr">Witness</span></span></li>
+            <li class="opt"><span><span lang="en">Remote Support</span><span lang="fr">Support à distance</span></span></li>
+            <li class="opt"><span><span lang="en">Unprotected VMs</span><span lang="fr">VM non protégées</span></span></li>
+            <li><span><span lang="en">Alert Configuration</span><span lang="fr">Alertes</span></span></li>
+          </ul>
+        </div>
+        <div class="board">
+          <h3><small><span lang="en">At the end</span><span lang="fr">En fin de document</span></small><span lang="en">Appendices</span><span lang="fr">Annexes</span></h3>
+          <ul>
+            <li><span><span lang="en">Collection Log</span><span lang="fr">Journal de collecte</span></span></li>
+            <li><span><span lang="en">Planned vs Actual</span><span lang="fr">Écarts prévu / constaté</span></span></li>
+          </ul>
+        </div>
+<!-- directory:end -->
+      </div>
+    </div>
+  </section>
+
+  <section class="rules" aria-labelledby="rules-h">
+    <div class="wrap">
+      <h2 id="rules-h"><span lang="en">Safe to run at a customer's</span><span lang="fr">Utilisable chez un client</span></h2>
+      <dl>
+        <div>
+          <dt><span lang="en">Read-only</span><span lang="fr">Lecture seule</span></dt>
+          <dd><span lang="en">Collection only makes read API calls. A read-only Prism account is enough; nothing changes on the environment.</span><span lang="fr">La collecte ne fait que des appels API en lecture. Un compte Prism en lecture seule suffit ; rien ne change sur l'environnement.</span></dd>
+        </div>
+        <div>
+          <dt><span lang="en">Passwords stay yours</span><span lang="fr">Vos mots de passe restent à vous</span></dt>
+          <dd><span lang="en">Never stored, never written to the document. The local server listens on 127.0.0.1 only and requires a random token drawn at each launch.</span><span lang="fr">Jamais stockés, jamais écrits dans le document. Le serveur local n'écoute que sur 127.0.0.1 et exige un jeton aléatoire tiré à chaque lancement.</span></dd>
+        </div>
+        <div>
+          <dt><span lang="en">Your template</span><span lang="fr">Votre modèle</span></dt>
+          <dd><span lang="en">Layout comes from a Word template: download the default one, edit it in Word, upload it when generating.</span><span lang="fr">La mise en page vient d'un modèle Word : téléchargez celui par défaut, modifiez-le dans Word, chargez-le à la génération.</span></dd>
+        </div>
+        <div>
+          <dt><span lang="en">Compare later</span><span lang="fr">Comparer plus tard</span></dt>
+          <dd><span lang="en">Export the collection at delivery, export again months later, and get a Word change report. Prism is not queried for it.</span><span lang="fr">Exportez la collecte à la livraison, refaites-le des mois plus tard, et obtenez un rapport d'écarts Word. Prism n'est pas interrogé pour cela.</span></dd>
+        </div>
+        <div>
+          <dt><span lang="en">English or French</span><span lang="fr">Français ou anglais</span></dt>
+          <dd><span lang="en">Both the interface and the document.</span><span lang="fr">L'interface comme le document.</span></dd>
+        </div>
+        <div>
+          <dt><span lang="en">One executable</span><span lang="fr">Un seul exécutable</span></dt>
+          <dd><span lang="en">No database, no runtime, no admin rights.</span><span lang="fr">Pas de base de données, pas de runtime, pas de droits administrateur.</span></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="platforms" id="download" aria-labelledby="dl-h">
+    <div class="wrap">
+      <h2 id="dl-h"><span lang="en">Download</span><span lang="fr">Télécharger</span></h2>
+      <ul>
+        <li><a href="https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/latest/download/ultimate-asbuilt-windows-x64-Setup.zip" data-os="win">
+          <strong>Windows 11</strong><span><span lang="en">App with its own window</span><span lang="fr">Application avec sa fenêtre</span></span><code>ultimate-asbuilt-windows-x64-Setup.zip</code></a></li>
+        <li><a href="https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/latest/download/ultimate-asbuilt-windows-x64.exe" data-os="winp">
+          <strong>Windows portable</strong><span><span lang="en">No install, keeps a console open</span><span lang="fr">Sans installation, garde une console ouverte</span></span><code>ultimate-asbuilt-windows-x64.exe</code></a></li>
+        <li><a href="https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/latest/download/ultimate-asbuilt-macos-arm64" data-os="mac">
+          <strong>macOS Apple Silicon</strong><span><span lang="en">Opens in your browser</span><span lang="fr">S'ouvre dans votre navigateur</span></span><code>ultimate-asbuilt-macos-arm64</code></a></li>
+        <li><a href="https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/latest/download/ultimate-asbuilt-macos-intel" data-os="maci">
+          <strong>macOS Intel</strong><span><span lang="en">Opens in your browser</span><span lang="fr">S'ouvre dans votre navigateur</span></span><code>ultimate-asbuilt-macos-intel</code></a></li>
+        <li><a href="https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/latest/download/ultimate-asbuilt-linux-x64" data-os="linux">
+          <strong>Linux x64</strong><span><span lang="en">Opens in your browser</span><span lang="fr">S'ouvre dans votre navigateur</span></span><code>ultimate-asbuilt-linux-x64</code></a></li>
+        <li><a href="https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/latest/download/ultimate-asbuilt-linux-arm64" data-os="linuxa">
+          <strong>Linux ARM64</strong><span><span lang="en">Opens in your browser</span><span lang="fr">S'ouvre dans votre navigateur</span></span><code>ultimate-asbuilt-linux-arm64</code></a></li>
+      </ul>
+
+      <h3><span lang="en">The binaries are not signed</span><span lang="fr">Les binaires ne sont pas signés</span></h3>
+      <div class="notes">
+        <p><strong>Windows</strong>
+          <span lang="en">SmartScreen warns on first launch: <em>More info</em>, then <em>Run anyway</em>. Windows 11 Smart App Control blocks unsigned apps with no way around it while it is on.</span>
+          <span lang="fr">SmartScreen avertit au premier lancement : <em>Informations complémentaires</em>, puis <em>Exécuter quand même</em>. Le Contrôle intelligent des applications de Windows 11 bloque les applications non signées, sans contournement tant qu'il est actif.</span></p>
+        <p><strong>macOS</strong>
+          <span lang="en">Right-click, then <em>Open</em>, or remove the quarantine flag:</span>
+          <span lang="fr">Clic droit, puis <em>Ouvrir</em>, ou retirez la mise en quarantaine :</span>
+          <code>xattr -d com.apple.quarantine ultimate-asbuilt-macos-arm64</code></p>
+      </div>
+      <p class="all"><a href="https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/latest"><span lang="en">Release notes and all files</span><span lang="fr">Notes de version et tous les fichiers</span></a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="kofi" href="https://ko-fi.com/juliendumur"><img src="assets/kofi.png" alt="" width="27" height="22"><span lang="en">Saves you time? Buy me a Ko-fi</span><span lang="fr">Ça vous fait gagner du temps ? Offrez-moi un Ko-fi</span></a>
+    <p>© 2026 Julien Dumur ·
+      <a href="https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/LICENSE"><span lang="en">GPL-3.0 licence</span><span lang="fr">Licence GPL-3.0</span></a> ·
+      <a href="https://github.com/Exe64/ultimate-ntnx-asbuilt">GitHub</a> ·
+      <a id="blog" href="https://juliendumur.fr">Blog</a></p>
+    <p>
+      <span lang="en">Independent project, not affiliated with Nutanix, Inc. Nutanix, Prism and related names are trademarks of Nutanix, Inc. No cookies, no tracking.</span>
+      <span lang="fr">Projet indépendant, sans lien avec Nutanix, Inc. Nutanix, Prism et les noms associés sont des marques de Nutanix, Inc. Ni cookies, ni mesure d'audience.</span>
+    </p>
+  </div>
+</footer>
+</body>
+</html>

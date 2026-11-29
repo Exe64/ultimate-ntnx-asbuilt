@@ -1,7 +1,7 @@
 # Roadmap Ultimate As-Built
 
 > Backlog actif. L'historique détaillé est archivé dans `_archives/`.
-> Dernière mise à jour : 2026-11-27.
+> Dernière mise à jour : 2026-11-29.
 
 ## Contexte
 
@@ -13,10 +13,14 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
 
 ## À faire
 
+- **[Issue: #21] `#21` — Page web de présentation** 🟢 medium · M — Page bilingue sur ultimate-asbuilt.hci-toolbox.fr.
+  [`21-page-web-presentation.md`](21-page-web-presentation.md)
 - **[Issue: #15] `#15` — Sauvegarde automatique avant une mise à jour** 🟢 medium · M — La collecte et les saisies survivent au redémarrage d'une mise à jour.
   [`15-sauvegarde-avant-mise-a-jour.md`](15-sauvegarde-avant-mise-a-jour.md)
 - **[Issue: #16] `#16` — Comparaison de deux collectes** 🟢 medium · L — Rapport d'écarts .docx entre deux collectes exportées.
   [`16-comparaison-collectes.md`](16-comparaison-collectes.md)
+- **[Issue: #20] `#20` — Préparation à la candidature SignPath** 🟢 medium · S — Textes exigés et métadonnées de l'exe portable.
+  [`20-preparation-signpath.md`](20-preparation-signpath.md)
 
 ---
 
