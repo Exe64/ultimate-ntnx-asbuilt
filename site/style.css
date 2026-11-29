@@ -96,6 +96,12 @@ h1 em { font-style: normal; white-space: nowrap; }
 .stack { display: grid; gap: 32px; }
 .gallery img[src$="diagram.png"] { border: 1px solid #dcdee6; border-top: 0; }
 .shots :focus-visible { outline-color: var(--violet); }
+#zoom { max-width: 96vw; max-height: 96vh; padding: 0; border: 0; border-top: 6px solid var(--green); background: var(--ink); }
+#zoom::backdrop { background: rgb(28 32 35 / .9); }
+#zoom form { display: grid; cursor: zoom-out; }
+#zoom button { justify-self: end; font: 700 .9375rem Overpass, system-ui, sans-serif; padding: 10px 16px; border: 0; background: none; color: var(--white); cursor: pointer; }
+#zoom img { display: block; max-width: 96vw; max-height: calc(96vh - 56px); }
+.gallery a { cursor: zoom-in; }
 @media (max-width: 860px) { .gallery { grid-template-columns: minmax(0, 1fr); } }
 .directory { padding-block: var(--pad); }
 .intro { max-width: 60ch; margin: -16px 0 8px; color: var(--muted); }

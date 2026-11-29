@@ -36,3 +36,20 @@ if (os) {
   document.getElementById('primary').href = '#download';
   document.getElementById('primary-os').textContent = 'Windows · macOS · Linux';
 }
+
+// Screenshots open over the page. The links stay real ones: without JS, or with Ctrl/Cmd-click,
+// the image opens as a file.
+const zoom = document.getElementById('zoom');
+for (const a of document.querySelectorAll('.gallery a')) {
+  a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    // Created on first use: an <img> without a source is not valid markup.
+    const img = zoom.querySelector('img') ?? zoom.querySelector('form').appendChild(new Image());
+    img.src = a.href;
+    img.alt = a.querySelector(`figcaption [lang=${root.lang}]`).textContent;
+    zoom.showModal();
+  });
+}
+// Any click closes it, image and backdrop included; Escape is native.
+zoom.addEventListener('click', () => zoom.close());
