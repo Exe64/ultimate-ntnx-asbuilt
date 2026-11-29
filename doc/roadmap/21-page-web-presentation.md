@@ -44,8 +44,8 @@ Présenter Ultimate As-Built Generator et mener au téléchargement, sur https:/
 - [x] Étape 1 — Page `site/index.html` bilingue, responsive, thèmes accessibles (M · standard → Sonnet)
 - [x] Étape 2 — Intégration des captures (XS · standard → Sonnet)
 - [x] Étape 3 — Conteneur nginx et routage Traefik, sur le modèle de cvm-sizer (S · standard → Sonnet)
-- [ ] Étape 4 — DNS et mise en ligne sur vps-ovh-apps (S · standard → Sonnet)
-- [ ] 🧪 Tests — Rédiger et exécuter la procédure de test
+- [x] Étape 4 — DNS et mise en ligne sur vps-ovh-apps (S · standard → Sonnet)
+- [x] 🧪 Tests — Rédiger et exécuter la procédure de test
 - [ ] ✅ Validation — Vérifier les résultats des tests et clôturer
 
 ## Actions utilisateur
@@ -94,7 +94,10 @@ Vérification faite dans la même session, sans agent vérificateur indépendant
 | 2026-11-29 | Bouton selon le système | Windows, Mac, Linux ARM, iPhone, sans JS | Conforme (Linux x64 vu aux captures) | PASS |
 | 2026-11-29 | Galerie de captures | Visibles, sans erreur à 1440, 1024, 390 px | Conforme | PASS |
 | 2026-11-29 | DNS public | Résout vers 137.74.116.210 | CNAME hci-toolbox.fr, 137.74.116.210 | PASS |
-| 2026-11-29 | Mise en ligne HTTPS | Page servie par Traefik | Non joué (déploiement VPS) | En attente |
+| 2026-11-29 | Mise en ligne HTTPS | 200, certificat valide | 200, Let's Encrypt jusqu'au 2027-02-27 (actif après deux essais) | PASS |
+| 2026-11-29 | Redirection HTTP | 301 vers HTTPS | Conforme | PASS |
+| 2026-11-29 | Fichiers en ligne | 200 pour styles, script, images, captures, police | Conforme | PASS |
+| 2026-11-29 | Page en ligne à 1440, 1024, 390 px | Ni débordement ni erreur | Conforme | PASS |
 
 ## Journal de session
 
@@ -102,4 +105,6 @@ Vérification faite dans la même session, sans agent vérificateur indépendant
 - ✅ Issue #21 et plan créés.
 - ✅ Étapes 1 et 3 : page `site/`, conteneur, test de cohérence.
 - ✅ Étape 2 : captures intégrées. DNS créé.
-- 🚧 Étape 4 : accord avant commit, push et déploiement.
+- ✅ Étape 4 : commit f086d55 déployé dans `/opt/apps/ultimate-asbuilt` (vps-ovh-apps).
+- Mise à jour : `cd /opt/apps/ultimate-asbuilt && git pull && docker compose -f site/docker-compose.yml up -d --build`.
+- 📋 Prochain : validation par l'utilisateur, puis clôture.
