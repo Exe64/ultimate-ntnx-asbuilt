@@ -18,7 +18,8 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* The padding keeps anchors and focused elements clear of the sticky bar. */
+html { scroll-behavior: smooth; scroll-padding-top: 56px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; font: 400 1.0625rem/1.55 Overpass, system-ui, sans-serif; background: var(--board); color: var(--ink); }
 html[lang=en] [lang=fr], html[lang=fr] [lang=en] { display: none; }
@@ -33,12 +34,11 @@ h3 { font-size: 1.25rem; }
 p { text-wrap: pretty; }
 code { font: .875em ui-monospace, 'Cascadia Code', Menlo, monospace; overflow-wrap: anywhere; }
 .wrap { width: min(1200px, 100% - 40px); margin-inline: auto; }
-section[id] { scroll-margin-top: 8px; }
 
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 8px; top: 8px; z-index: 10; background: var(--white); color: var(--ink); padding: 8px 14px; }
 
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
+.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
   padding: 12px max(20px, (100% - 1200px) / 2); background: var(--ink); color: var(--white); }
 /* lighten: the logo's own dark square melts into the bar, as in the application. */
 .brand { display: flex; align-items: center; gap: 14px; font-size: clamp(1.25rem, 2.6vw, 1.75rem); font-weight: 900; line-height: 1.1; text-decoration: none; }
@@ -52,6 +52,18 @@ section[id] { scroll-margin-top: 8px; }
 .langs { display: flex; border: 2px solid var(--white); }
 .langs button { font: 700 .875rem/1 Overpass, system-ui, sans-serif; padding: 8px 10px; min-width: 40px; border: 0; background: none; color: var(--white); cursor: pointer; }
 .langs button[aria-pressed=true] { background: var(--white); color: var(--ink); }
+
+/* Scrolled: the bar thins down. */
+.scrolled .bar { padding-block: 8px; box-shadow: 0 6px 16px rgb(0 0 0 / .3); }
+.scrolled .brand { font-size: 1.125rem; }
+.scrolled .brand img { width: 40px; }
+
+/* Shown past the first screen only. */
+.to-top { position: fixed; right: 16px; bottom: 16px; z-index: 5; display: grid; place-items: center; width: 48px; height: 48px;
+  background: var(--violet); color: var(--white); border: 2px solid var(--white); visibility: hidden; opacity: 0; transition: opacity .2s, visibility .2s; }
+.to-top:hover { background: var(--violet-deep); }
+.deep .to-top { visibility: visible; opacity: 1; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .hero { background: var(--violet); color: var(--white); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px; align-items: end; padding-block: var(--pad) 48px; }
@@ -138,12 +150,20 @@ h1 em { font-style: normal; white-space: nowrap; }
 .notes code { display: block; margin-top: 10px; padding: 10px 12px; background: var(--board); user-select: all; }
 .all { margin: 32px 0 0; font-weight: 700; }
 
-footer { background: var(--ink); color: #c8cbd6; padding-block: 48px; font-size: .9375rem; }
+footer { background: var(--ink); color: #c8cbd6; padding-block: 48px 80px; font-size: .9375rem; }
 footer p { margin: 16px 0 0; max-width: 75ch; }
 footer a { color: var(--white); }
 .kofi { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border: 2px solid var(--white); font-weight: 700; text-decoration: none; }
 .kofi:hover { background: var(--violet); }
 .kofi img { object-fit: contain; }
+
+@media (max-width: 600px) {
+  /* One row once scrolled: logo, Download, Ko-fi, language. */
+  .scrolled .bar { flex-wrap: nowrap; gap: 10px; }
+  .scrolled .bar nav { flex-wrap: nowrap; gap: 10px; }
+  .scrolled .brand { font-size: 0; gap: 0; }
+  .scrolled .nav-contents, .scrolled .nav-github { display: none; }
+}
 
 @media (max-width: 860px) {
   .hero-grid { grid-template-columns: 1fr; align-items: start; gap: 32px; }

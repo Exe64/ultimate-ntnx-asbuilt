@@ -53,3 +53,13 @@ for (const a of document.querySelectorAll('.gallery a')) {
 }
 // Any click closes it, image and backdrop included; Escape is native.
 zoom.addEventListener('click', () => zoom.close());
+
+// The bar thins once scrolled, and the back-to-top button shows past the first screen. The wide gap
+// between the two thresholds stops flicker: thinning the bar itself shifts the page.
+const onScroll = () => {
+  if (scrollY > 180) root.classList.add('scrolled');
+  else if (scrollY < 20) root.classList.remove('scrolled');
+  root.classList.toggle('deep', scrollY > innerHeight);
+};
+addEventListener('scroll', onScroll, { passive: true });
+onScroll();
