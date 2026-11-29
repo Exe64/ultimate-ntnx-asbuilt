@@ -85,14 +85,16 @@ h1 em { font-style: normal; white-space: nowrap; }
 .route li p { margin: 10px 0 0; color: #c8cbd6; font-size: .9375rem; }
 
 .shots { padding-block: var(--pad); background: var(--white); }
-.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; align-items: start; }
+/* Column ratio chosen so the app screen and the two stacked pictures end level. */
+.gallery { display: grid; grid-template-columns: minmax(0, 638fr) minmax(0, 538fr); gap: 32px 24px; align-items: start; }
 .gallery figure { margin: 0; border-top: 6px solid var(--ink); }
 .gallery .wide { grid-column: 1 / -1; }
 .gallery a { display: block; text-decoration: none; }
 .gallery a:hover figcaption { text-decoration: underline; text-decoration-color: var(--violet); }
 .gallery img { display: block; width: 100%; height: auto; }
 .gallery figcaption { margin-top: 10px; font-size: .9375rem; color: var(--muted); }
-.gallery figure:last-child { justify-self: center; width: min(100%, 949px); }
+.stack { display: grid; gap: 32px; }
+.gallery img[src$="diagram.png"] { border: 1px solid #dcdee6; border-top: 0; }
 .shots :focus-visible { outline-color: var(--violet); }
 @media (max-width: 860px) { .gallery { grid-template-columns: minmax(0, 1fr); } }
 .directory { padding-block: var(--pad); }
