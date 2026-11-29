@@ -19,8 +19,6 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
   [`15-sauvegarde-avant-mise-a-jour.md`](15-sauvegarde-avant-mise-a-jour.md)
 - **[Issue: #16] `#16` — Comparaison de deux collectes** 🟢 medium · L — Rapport d'écarts .docx entre deux collectes exportées.
   [`16-comparaison-collectes.md`](16-comparaison-collectes.md)
-- **[Issue: #20] `#20` — Préparation à la candidature SignPath** 🟢 medium · S — Textes exigés et métadonnées de l'exe portable.
-  [`20-preparation-signpath.md`](20-preparation-signpath.md)
 
 ---
 
@@ -61,6 +59,8 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
   [`18-asbuilt-enrichi-v4.md`](done/18-asbuilt-enrichi-v4.md)
 - **[Issue: #19] `#19` — Sections de contexte et compléments Prism Element v1** (2026-11-27) 🔵 — Chiffrement réel via le PE v1, Witness, support à distance, VM non protégées ; politiques de stockage, alertes personnalisées, STIG, Flow VN (seulement avec des VPC), catalogue, iSCSI, décochés par défaut ; lab validé, écarts spec / pc.7.6 corrigés ; v0.4.1.
   [`19-sections-contexte-pe-v1.md`](done/19-sections-contexte-pe-v1.md)
+- **[Issue: #20] `#20` — Préparation à la candidature SignPath** (2026-11-29) 🔵 — Code signing policy, Privacy, désinstallation, SECURITY.md, captures, métadonnées de l'exe portable ; v0.4.2.
+  [`20-preparation-signpath.md`](done/20-preparation-signpath.md)
 
 ---
 

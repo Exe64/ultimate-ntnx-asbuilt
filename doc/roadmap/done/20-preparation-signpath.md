@@ -2,8 +2,8 @@
 plan:
   id: '20'
   name: 20-preparation-signpath.md
-  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/20-preparation-signpath.md
-status: active
+  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/done/20-preparation-signpath.md
+status: done
 date: 2026-11-29
 description: >
   Rendre le dépôt conforme aux conditions vérifiables de SignPath Foundation avant la candidature.
@@ -46,10 +46,10 @@ Les binaires non signés déclenchent SmartScreen et sont bloqués par Smart App
 - [x] Étape 1 — README : sections « Code signing policy » et « Privacy » (S · standard → Sonnet)
 - [x] Étape 2 — README : désinstallation (XS · standard → Sonnet)
 - [x] Étape 3 — `SECURITY.md` : signalement d'une faille (XS · standard → Sonnet)
-- [ ] Étape 4 — CI : métadonnées de l'exe portable, avec contrôle bloquant (S · standard → Sonnet)
+- [x] Étape 4 — CI : métadonnées de l'exe portable, avec contrôle bloquant (S · standard → Sonnet)
 - [x] Étape 5 — README : captures d'écran (XS · standard → Sonnet)
-- [ ] 🧪 Tests — Rédiger et exécuter la procédure de test
-- [ ] ✅ Validation — Vérifier les résultats des tests et clôturer
+- [x] 🧪 Tests — Rédiger et exécuter la procédure de test
+- [x] ✅ Validation — Vérifier les résultats des tests et clôturer
 
 ## Actions utilisateur
 
@@ -87,8 +87,8 @@ Auto-check (même contexte, garantie moindre).
 |------|------|---------|---------|---------|
 | 2026-11-29 | T1 | Aucune ancre manquante, liens 200 | 3 ancres résolues ; 4 liens externes ajoutés en 200 | ✅ |
 | 2026-11-29 | T2 | YAML lisible, 0 fail | YAML lu ; 40 pass, 0 fail | ✅ |
-| 2026-11-29 | T3 | Job vert | En attente d'un push | ⏳ |
-| 2026-11-29 | T4 | Application retirée | En attente : chemin déduit de la source d'Electrobun 2.0.6, non vérifié sur Windows | ⏳ |
+| 2026-11-29 | T3 | Job vert, métadonnées présentes | Run 46255269808 (cc1b4b5) : success ; `metadata: Ultimate As-Built Generator 0.4.1.0` ; exe portable HTTP 200 | ✅ |
+| 2026-11-29 | T4 | Application retirée | Confirmé par l'utilisateur sur Windows | ✅ |
 
 ## Journal de session
 
@@ -96,3 +96,5 @@ Auto-check (même contexte, garantie moindre).
 - ✅ Issue #20 et plan créés.
 - 🔨 Étapes 1 à 3 faites. Étape 4 codée dans `ci.yml`, cochée seulement après T3. Étape 5 en attente des captures.
 - 🔨 Étape 5 : captures de lab recadrées dans `doc/screenshots/` (IP privées, UUID et numéro de série de lab visibles), intégrées au README. Document en français : version anglaise à décider.
+- ✅ Signalement privé activé (vérifié par l'API), désinstallation et double authentification confirmées par l'utilisateur.
+- ✅ v0.4.2 publiée (run 46256083116) avec le lien vers la Code signing policy ; plan clôturé. Restent hors plan : réputation et envoi du formulaire.
