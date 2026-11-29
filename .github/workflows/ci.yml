@@ -104,10 +104,16 @@ jobs:
       # build replaces the cross-compiled one the release job publishes.
       - name: Portable exe
         shell: bash
-        run: npx bun build server/main.js --compile --minify --target=bun-windows-x64 --windows-icon=assets/icon.ico --outfile=ultimate-asbuilt-windows-x64.exe
+        run: npx bun build server/main.js --compile --minify --target=bun-windows-x64 --windows-icon=assets/icon.ico --windows-title="Ultimate As-Built Generator" --windows-description="Ultimate As-Built Generator" --windows-version="$(node -p "require('./package.json').version").0" --outfile=ultimate-asbuilt-windows-x64.exe
       - name: Smoke test portable exe
         shell: pwsh
         run: |
+          # Code signing (SignPath) requires the product name and version on the binary.
+          $info = (Get-Item .\ultimate-asbuilt-windows-x64.exe).VersionInfo
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          Write-Host "metadata: $($info.ProductName) $($info.ProductVersion)"
+          if ($info.ProductName -ne 'Ultimate As-Built Generator') { throw "product name is '$($info.ProductName)'" }
+          if ($info.ProductVersion -notlike "$version*") { throw "product version is '$($info.ProductVersion)', expected $version" }
           $env:NO_OPEN = '1'
           $p = Start-Process .\ultimate-asbuilt-windows-x64.exe -PassThru -RedirectStandardOutput "$PWD\exe-out.txt"
           Start-Sleep 10

@@ -16,7 +16,7 @@
   <a href="https://ko-fi.com/juliendumur"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white"></a>
 </p>
 
-<!-- SCREENSHOT: doc/screenshots/app.png — main page with detected clusters -->
+![Main page: connect to Prism Central](doc/screenshots/app.png)
 
 ---
 
@@ -43,13 +43,16 @@ illustrated with diagrams drawn from the actual configuration.
 
 ## Preview
 
-<!-- SCREENSHOT: doc/screenshots/collect.png — Prism Central form + Prism Element credentials -->
-<!-- SCREENSHOT: doc/screenshots/document.png — one or two pages of the generated .docx (contents, a table) -->
-<!-- SCREENSHOT: doc/screenshots/diagram.png — a virtual network or cabling diagram -->
+![Optional Prism Element add-ons, per cluster](doc/screenshots/collect.png)
+
+![Cover and table of contents of a generated document, in French](doc/screenshots/document.png)
+
+![Logical design diagram drawn from the collected data](doc/screenshots/diagram.png)
 
 ## Download
 
 All builds are on the [**Releases**](https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/latest) page.
+See the [Code signing policy](#code-signing-policy): current builds are not signed yet.
 
 | Platform | File | Notes |
 |---|---|---|
@@ -68,6 +71,45 @@ All builds are on the [**Releases**](https://github.com/Exe64/ultimate-ntnx-asbu
 > control* → *Smart App Control settings* → *Off* (on some Windows builds it cannot be turned back
 > on without resetting Windows).
 > **macOS**: right-click → *Open*, or `xattr -d com.apple.quarantine ultimate-asbuilt-macos-arm64`.
+
+## Uninstall
+
+- **Windows app**: close it, then run `uninstall.exe` from
+  `%LOCALAPPDATA%\fr.juliendumur.ultimate-asbuilt\stable\`. The update log,
+  `%TEMP%\ultimate-asbuilt-update.log`, can be deleted by hand.
+- **Portable executables**: nothing is installed; delete the file.
+
+Documents and collections you saved stay where you put them.
+
+## Code signing policy
+
+**Status:** application to SignPath Foundation in preparation. Current binaries are **not signed**.
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Exe64](https://github.com/Exe64). Contributions from anyone else are
+  reviewed before they are merged.
+- Approvers: [Exe64](https://github.com/Exe64). Each signing request is approved by hand.
+- Privacy: see [Privacy](#privacy).
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically
+requested by the user or the person installing or operating it, with one exception, the update
+check below.
+
+- **Prism**: it connects to the Prism Central and Prism Element addresses of the environment you
+  ask it to document, with the credentials you enter, which are never stored.
+- **Update check**: at launch, it asks GitHub whether a newer release exists, and the Windows app
+  downloads it from GitHub when you click *Update*. No collected data is sent; GitHub sees the
+  request as any web request (IP address, user agent), under the
+  [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+  `NO_UPDATE_CHECK=1` turns it off.
+- **Windows app window**: rendered by Microsoft Edge WebView2, a Windows component covered by the
+  [Microsoft Privacy Statement](https://privacy.microsoft.com/privacystatement).
+
+There is no telemetry and no analytics.
 
 ## Updates
 
