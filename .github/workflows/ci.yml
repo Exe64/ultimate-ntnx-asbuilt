@@ -39,7 +39,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
+      # SignPath expects the download pages to point at the code signing policy.
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --notes "[Code signing policy](https://github.com/$GITHUB_REPOSITORY#code-signing-policy) - this release is not signed yet."
         env:
           GH_TOKEN: ${{ github.token }}
 
