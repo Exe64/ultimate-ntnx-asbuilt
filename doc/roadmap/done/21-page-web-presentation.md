@@ -2,14 +2,14 @@
 plan:
   id: '21'
   name: 21-page-web-presentation.md
-  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/21-page-web-presentation.md
-status: active
+  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/done/21-page-web-presentation.md
+status: done
 date: 2026-11-29
 description: >
   Page web bilingue de présentation de l'outil sur ultimate-asbuilt.hci-toolbox.fr.
 priority: medium
 complexity: M
-intent: production
+intent: null
 scope:
   modules:
     - site/
@@ -46,7 +46,7 @@ Présenter Ultimate As-Built Generator et mener au téléchargement, sur https:/
 - [x] Étape 3 — Conteneur nginx et routage Traefik, sur le modèle de cvm-sizer (S · standard → Sonnet)
 - [x] Étape 4 — DNS et mise en ligne sur vps-ovh-apps (S · standard → Sonnet)
 - [x] 🧪 Tests — Rédiger et exécuter la procédure de test
-- [ ] ✅ Validation — Vérifier les résultats des tests et clôturer
+- [x] ✅ Validation — Vérifier les résultats des tests et clôturer
 
 ## Actions utilisateur
 
@@ -107,4 +107,5 @@ Vérification faite dans la même session, sans agent vérificateur indépendant
 - ✅ Étape 2 : captures intégrées. DNS créé.
 - ✅ Étape 4 : commit f086d55 déployé dans `/opt/apps/ultimate-asbuilt` (vps-ovh-apps).
 - Mise à jour : `cd /opt/apps/ultimate-asbuilt && git pull && docker compose -f site/docker-compose.yml up -d --build`.
-- 📋 Prochain : validation par l'utilisateur, puis clôture.
+- ✅ Retours intégrés : Ko-fi dans la barre, logo et titre agrandis, nouvelle capture du document, galerie alignée, captures ouvertes par-dessus la page (2bfd73b).
+- ✅ Validé par l'utilisateur, plan clos.

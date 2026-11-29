@@ -13,8 +13,6 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
 
 ## À faire
 
-- **[Issue: #21] `#21` — Page web de présentation** 🟢 medium · M — Page bilingue sur ultimate-asbuilt.hci-toolbox.fr.
-  [`21-page-web-presentation.md`](21-page-web-presentation.md)
 - **[Issue: #15] `#15` — Sauvegarde automatique avant une mise à jour** 🟢 medium · M — La collecte et les saisies survivent au redémarrage d'une mise à jour.
   [`15-sauvegarde-avant-mise-a-jour.md`](15-sauvegarde-avant-mise-a-jour.md)
 - **[Issue: #16] `#16` — Comparaison de deux collectes** 🟢 medium · L — Rapport d'écarts .docx entre deux collectes exportées.
@@ -61,6 +59,8 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
   [`19-sections-contexte-pe-v1.md`](done/19-sections-contexte-pe-v1.md)
 - **[Issue: #20] `#20` — Préparation à la candidature SignPath** (2026-11-29) 🔵 — Code signing policy, Privacy, désinstallation, SECURITY.md, captures, métadonnées de l'exe portable ; v0.4.2.
   [`20-preparation-signpath.md`](done/20-preparation-signpath.md)
+- **[Issue: #21] `#21` — Page web de présentation** (2026-11-29) 🔵 — Page bilingue en ligne sur https://ultimate-asbuilt.hci-toolbox.fr : téléchargement selon le système, sommaire réel du document, captures, Ko-fi.
+  [`21-page-web-presentation.md`](done/21-page-web-presentation.md)
 
 ---
 
