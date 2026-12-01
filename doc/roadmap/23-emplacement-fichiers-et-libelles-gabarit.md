@@ -42,6 +42,8 @@ généré en anglais ne contient plus de français venu du gabarit par défaut.
   il est disponible ; statut avec le chemin et un lien « Ouvrir le dossier » (fr/en).
 - Mode navigateur (exécutable portable) : même comportement, le serveur local étant sur la même machine.
   Si `/api/save` échoue, la page retombe sur le téléchargement par le navigateur, sans lien.
+- Ajout du 2026-12-01 (après la v0.4.3) : sélecteurs de fichier de la page, dont WebView2 affiche le bouton
+  et « Aucun fichier sélectionné » dans la langue de Windows ; remplacés par un bouton et un nom traduits.
 - Gabarit par défaut : placeholders `date_label`, `toc_title`, `toc_hint` remplis selon la langue, et
   documentés comme facultatifs pour les gabarits personnalisés.
 
@@ -55,6 +57,7 @@ généré en anglais ne contient plus de français venu du gabarit par défaut.
 - [x] Étape 1 — Placeholders traduits dans le gabarit par défaut et le moteur (S · standard → Sonnet)
 - [x] Étape 2 — Routes serveur `/save` et `/reveal`, ouverture par la commande du système (M · standard → Sonnet)
 - [x] Étape 3 — `download()` via `/save`, statut avec chemin et lien (S · standard → Sonnet)
+- [x] Étape 4 — Sélecteurs de fichier traduits (natif masqué, bouton et nom du fichier à nous) (S · standard → Sonnet)
 - [x] 🧪 Tests — Rédiger et exécuter la procédure de test
 - [ ] ✅ Validation — Vérifier les résultats des tests et clôturer
 
@@ -109,6 +112,9 @@ Vérification faite dans la même session, sans agent vérificateur indépendant
 | 2026-12-01 | Suite complète + build web | Tout vert | 45/45, build OK | PASS |
 | 2026-12-01 | Parcours navigateur (Playwright) | « Document generated. Saved to: …/Downloads/as-built_Orbis_2026-08-16.docx » + « Open folder » (200) ; idem pour l'export de collecte ; aucune erreur de page | Conforme, 2 fichiers dans Downloads, 0 erreur | PASS |
 | 2026-12-01 | .docx téléchargé, en anglais | « Document date: 8/16/2026… », pas de « Sommaire » | Conforme | PASS |
+| 2026-12-01 | Étape 4 — sélecteurs en anglais (Playwright) | « Choose a file » / « No file selected » sur les 4 sélecteurs, aucun texte français | Conforme | PASS |
+| 2026-12-01 | Étape 4 — choix d'un fichier | Nom affiché ; import : retour à « No file selected » après lecture | `collecte.json` affiché ; import remis à zéro | PASS |
+| 2026-12-01 | Étape 4 — clavier et retour en français | Anneau de focus sur le bouton ; libellés français en `fr` ; aucune erreur de page | `box-shadow` 3px ; « Choisir un fichier » ; 0 erreur ; `bun test` 45/45 | PASS |
 | — | Explorateur ouvert sur Windows | Fichier sélectionné dans Téléchargements | À faire par l'opérateur (Linux ici) | — |
 
 ## Journal de session
@@ -116,4 +122,6 @@ Vérification faite dans la même session, sans agent vérificateur indépendant
 ### 2026-12-01
 - ✅ Issue #23 et plan créés.
 - ✅ Étapes 1 à 3 et 🧪 Tests (mode one-shot) ; ouverture du dossier déplacée dans `server/app.js`.
-- 📋 Prochain : contrôle de l'Explorateur sur Windows, puis ✅ Validation.
+- ✅ v0.4.3 publiée.
+- ✅ Étape 4 ajoutée (retour opérateur : sélecteurs de fichier en français dans l'interface anglaise), v0.4.4.
+- 📋 Prochain : contrôle sur Windows (Explorateur, sélecteurs), puis ✅ Validation.
