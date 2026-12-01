@@ -90,10 +90,16 @@
   input:hover, select:hover { border-color: var(--muted); }
   input:focus-visible, select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   ::placeholder { color: var(--muted); opacity: 1; }
-  input[type=file] { display: block; margin-top: 6px; font: inherit; font-weight: 400; color: var(--muted); }
-  ::file-selector-button { font: inherit; font-weight: 600; margin-right: 10px; padding: 6px 12px; cursor: pointer;
-    border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); color: var(--text); }
-  ::file-selector-button:hover { border-color: var(--accent); color: var(--accent-text); }
+  /* Sélecteur de fichier : le contrôle natif parle la langue de Windows, pas celle de la page.
+     Il reste dans le label (clic, clavier, lecteur d'écran) mais c'est le nôtre qui s'affiche. */
+  label.file { position: relative; }
+  label.file input[type=file] { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; }
+  .picker { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-weight: 400; font-size: 13px; color: var(--muted); min-width: 0; }
+  .pick { flex: none; font-weight: 600; padding: 6px 12px; cursor: pointer; border: 1px solid var(--line-strong);
+    border-radius: 7px; background: var(--field); color: var(--text); }
+  .fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  label.file:hover .pick { border-color: var(--accent); color: var(--accent-text); }
+  label.file input:focus-visible + .picker .pick { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   button { font: inherit; font-weight: 600; padding: 9px 18px; border: 1px solid transparent; border-radius: 8px;
     background: var(--accent); color: var(--accent-ink); cursor: pointer; margin-top: 16px; transition: background .12s, border-color .12s; }
   button:hover { background: color-mix(in srgb, var(--accent) 85%, #000); }
@@ -178,15 +184,15 @@
   </form>
   <fieldset>
     <legend>Reprendre une collecte</legend>
-    <label>Collecte exportée (.json)<input type="file" id="importFile" accept=".json,application/json"></label>
+    <label class="file">Collecte exportée (.json)<input type="file" id="importFile" accept=".json,application/json"><span class="picker"><span class="pick">Choisir un fichier</span><span class="fname">Aucun fichier sélectionné</span></span></label>
     <p class="hint">Recharge la collecte et les saisies d'un fichier exporté à l'étape 3 : le document se régénère sans
       réinterroger Prism. Le fichier ne contient aucun identifiant.</p>
   </fieldset>
   <fieldset>
     <legend>Comparer deux collectes</legend>
     <div class="grid">
-      <label>Collecte de référence (avant)<input type="file" id="cmpBefore" accept=".json,application/json"></label>
-      <label>Collecte récente (après)<input type="file" id="cmpAfter" accept=".json,application/json"></label>
+      <label class="file">Collecte de référence (avant)<input type="file" id="cmpBefore" accept=".json,application/json"><span class="picker"><span class="pick">Choisir un fichier</span><span class="fname">Aucun fichier sélectionné</span></span></label>
+      <label class="file">Collecte récente (après)<input type="file" id="cmpAfter" accept=".json,application/json"><span class="picker"><span class="pick">Choisir un fichier</span><span class="fname">Aucun fichier sélectionné</span></span></label>
     </div>
     <p class="hint">Rapport d'écarts .docx entre deux collectes exportées : lignes ajoutées, supprimées et valeurs
       modifiées, section par section. Rien n'est demandé à Prism.</p>
@@ -228,7 +234,7 @@
     </fieldset>
     <fieldset>
       <legend>Charte</legend>
-      <label>Template Word (.docx) — facultatif, celui livré sert par défaut<input type="file" name="template" accept=".docx"></label>
+      <label class="file">Template Word (.docx) — facultatif, celui livré sert par défaut<input type="file" name="template" accept=".docx"><span class="picker"><span class="pick">Choisir un fichier</span><span class="fname">Aucun fichier sélectionné</span></span></label>
       <p class="hint">Un template personnel doit contenir le marqueur {{corps}} et un style de tableau « AsBuiltTable ».
         <a href="/template.docx" download="asbuilt-template.docx">Télécharger le template par défaut</a> pour le retoucher dans Word.</p>
     </fieldset>

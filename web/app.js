@@ -53,6 +53,13 @@ function status(text, error = false) {
   $('status').className = error ? 'error' : '';
 }
 
+// Nom du fichier choisi, affiché par la page (voir label.file dans index.html).
+const showFileName = (input) => {
+  input.parentElement.querySelector('.fname').textContent = input.files[0]?.name || 'Aucun fichier sélectionné';
+};
+for (const input of document.querySelectorAll('label.file input[type=file]'))
+  input.addEventListener('change', () => showFileName(input));
+
 // Collections and generations under way: an update restarts the app, so it waits for them.
 let working = 0;
 
@@ -251,6 +258,7 @@ $('importFile').addEventListener('change', async (ev) => {
     status(`Collecte de ${bundle.pc.host} reprise : ${bundle.clusters.length} cluster(s).`);
   } catch (err) { status(err.message || String(err), true); }
   ev.target.value = '';   // le même fichier doit pouvoir être rechargé
+  showFileName(ev.target);
 });
 
 // A collection and its inputs back on screen: an imported file, or the work saved before an update.

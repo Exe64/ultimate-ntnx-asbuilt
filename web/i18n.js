@@ -77,6 +77,8 @@ export const EN = {
   'Génération…': 'Generating…',
   'Document généré.': 'Document generated.',
   'Ouvrir le dossier': 'Open folder',
+  'Choisir un fichier': 'Choose a file',
+  'Aucun fichier sélectionné': 'No file selected',
   // New version band
   "L'application redémarre sur la nouvelle version ; la collecte en cours est conservée.":
     'The application restarts on the new version; the collection in progress is kept.',
