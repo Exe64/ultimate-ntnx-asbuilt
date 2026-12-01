@@ -13,8 +13,6 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
 
 ## À faire
 
-- **[Issue: #23] `#23` — Emplacement des fichiers générés et as-built anglais** 🟢 medium · M — Lien vers le dossier après génération ; plus de français dans un as-built anglais.
-  [`23-emplacement-fichiers-et-libelles-gabarit.md`](23-emplacement-fichiers-et-libelles-gabarit.md)
 - **[Issue: #22] `#22` — Barre collée et retour en haut** 🟢 low · S — Navigation à portée sur la page web.
   [`22-barre-collee-haut-de-page.md`](22-barre-collee-haut-de-page.md)
 - **[Issue: #15] `#15` — Sauvegarde automatique avant une mise à jour** 🟢 medium · M — La collecte et les saisies survivent au redémarrage d'une mise à jour.
@@ -65,6 +63,8 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
   [`20-preparation-signpath.md`](done/20-preparation-signpath.md)
 - **[Issue: #21] `#21` — Page web de présentation** (2026-11-29) 🔵 — Page bilingue en ligne sur https://ultimate-asbuilt.hci-toolbox.fr : téléchargement selon le système, sommaire réel du document, captures, Ko-fi.
   [`21-page-web-presentation.md`](done/21-page-web-presentation.md)
+- **[Issue: #23] `#23` — Emplacement des fichiers générés et as-built anglais** (2026-12-01) 🔵 — Fichiers générés (as-built, export de collecte, rapport d'écarts) écrits dans Téléchargements avec chemin et bouton « Ouvrir le dossier » ; gabarit par défaut sans libellé français (`date_label`, `toc_title`, `toc_hint`) ; sélecteurs de fichier traduits ; v0.4.4 validée sur Windows.
+  [`23-emplacement-fichiers-et-libelles-gabarit.md`](done/23-emplacement-fichiers-et-libelles-gabarit.md)
 
 ---
 

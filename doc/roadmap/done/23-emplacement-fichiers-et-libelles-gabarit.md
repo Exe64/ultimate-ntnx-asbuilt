@@ -2,8 +2,8 @@
 plan:
   id: '23'
   name: 23-emplacement-fichiers-et-libelles-gabarit.md
-  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/23-emplacement-fichiers-et-libelles-gabarit.md
-status: active
+  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/done/23-emplacement-fichiers-et-libelles-gabarit.md
+status: done
 date: 2026-12-01
 description: >
   Indiquer où un fichier généré est enregistré, avec un lien vers le dossier, et supprimer les
@@ -59,7 +59,7 @@ généré en anglais ne contient plus de français venu du gabarit par défaut.
 - [x] Étape 3 — `download()` via `/save`, statut avec chemin et lien (S · standard → Sonnet)
 - [x] Étape 4 — Sélecteurs de fichier traduits (natif masqué, bouton et nom du fichier à nous) (S · standard → Sonnet)
 - [x] 🧪 Tests — Rédiger et exécuter la procédure de test
-- [ ] ✅ Validation — Vérifier les résultats des tests et clôturer
+- [x] ✅ Validation — Vérifier les résultats des tests et clôturer
 
 ## Décisions techniques
 
@@ -115,7 +115,7 @@ Vérification faite dans la même session, sans agent vérificateur indépendant
 | 2026-12-01 | Étape 4 — sélecteurs en anglais (Playwright) | « Choose a file » / « No file selected » sur les 4 sélecteurs, aucun texte français | Conforme | PASS |
 | 2026-12-01 | Étape 4 — choix d'un fichier | Nom affiché ; import : retour à « No file selected » après lecture | `collecte.json` affiché ; import remis à zéro | PASS |
 | 2026-12-01 | Étape 4 — clavier et retour en français | Anneau de focus sur le bouton ; libellés français en `fr` ; aucune erreur de page | `box-shadow` 3px ; « Choisir un fichier » ; 0 erreur ; `bun test` 45/45 | PASS |
-| — | Explorateur ouvert sur Windows | Fichier sélectionné dans Téléchargements | À faire par l'opérateur (Linux ici) | — |
+| 2026-12-01 | Contrôle opérateur sur Windows (v0.4.4) | Explorateur ouvert sur le fichier ; as-built anglais sans français ; sélecteurs en anglais | Conforme (retour opérateur) | PASS |
 
 ## Journal de session
 
@@ -124,4 +124,4 @@ Vérification faite dans la même session, sans agent vérificateur indépendant
 - ✅ Étapes 1 à 3 et 🧪 Tests (mode one-shot) ; ouverture du dossier déplacée dans `server/app.js`.
 - ✅ v0.4.3 publiée.
 - ✅ Étape 4 ajoutée (retour opérateur : sélecteurs de fichier en français dans l'interface anglaise), v0.4.4.
-- 📋 Prochain : contrôle sur Windows (Explorateur, sélecteurs), puis ✅ Validation.
+- ✅ Validé sur Windows par l'opérateur (v0.4.4) ; plan clôturé.
