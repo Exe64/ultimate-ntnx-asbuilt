@@ -47,6 +47,18 @@ test('fixture de référence → .docx rempli, sans marqueur résiduel', async (
   expect(styles).toMatch(/w:styleId="AsBuiltTableHeader">[\s\S]*?<w:color w:val="FFFFFF"\/>/);
 });
 
+test('page de garde et sommaire du template par défaut dans la langue du document', async () => {
+  const text = async (lang) => textOf(await generateAsBuiltDocx(docx, buildAsBuiltModel({ bundle: fixtureBundle, project, lang }),
+    { template: TEMPLATE, outputType: 'nodebuffer', lang }));
+  const en = await text('en');
+  expect(en).toContain('Document date:');
+  expect(en).toContain('Contents — right-click');
+  for (const fr of ['Date du document', 'Sommaire', 'Mettre à jour']) expect(en).not.toContain(fr);
+  const fr = await text('fr');
+  expect(fr).toContain('Date du document :');
+  expect(fr).toContain('Sommaire — clic droit');
+});
+
 test('sections vides qualifiées : « sans retouche » ne retire que le non collecté', () => {
   const model = buildAsBuiltModel({ bundle: fixtureBundle, project, lang: 'fr', integrator: 'Orbis Systèmes' });
   const kinds = (m) => Object.groupBy(m.sections.filter(s => s.empty), s => s.emptyKind);

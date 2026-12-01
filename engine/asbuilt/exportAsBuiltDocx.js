@@ -17,7 +17,15 @@ export const DEFAULT_TABLE_STYLE = 'AsBuiltTable';
 // Contrat de marqueurs. `corps` reçoit tout le document ; les autres sont des valeurs simples, à
 // poser où l'on veut dans le template (page de garde, en-tête, pied de page).
 export const BODY_PLACEHOLDER = 'corps';
-export const PLACEHOLDERS = [BODY_PLACEHOLDER, 'client', 'projet', 'prism_central', 'clusters', 'date', 'version'];
+export const PLACEHOLDERS = [BODY_PLACEHOLDER, 'client', 'projet', 'prism_central', 'clusters', 'date', 'version',
+  'date_label', 'toc_title', 'toc_hint'];
+
+// Libellés fixes du template par défaut : en marqueurs, pour suivre la langue du document.
+const LABELS = {
+  date_label: { fr: 'Date du document :', en: 'Document date:' },
+  toc_title: { fr: 'Sommaire', en: 'Contents' },
+  toc_hint: { fr: 'Sommaire — clic droit puis « Mettre à jour les champs »', en: 'Contents — right-click, then “Update Field”' },
+};
 
 const EMPTY = { fr: 'Non collecté', en: 'Not collected' };
 const NO_DIAGRAM = { fr: 'Schéma non disponible', en: 'Diagram unavailable' };
@@ -152,6 +160,7 @@ export function buildAsBuiltPatches(docx, model, {
     clusters: inline(model.meta.clusterCount),
     date: inline(date),
     version: inline(appVersion),
+    ...Object.fromEntries(Object.entries(LABELS).map(([k, pair]) => [k, inline(L(pair, lang))])),
   };
 }
 

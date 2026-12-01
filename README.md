@@ -169,7 +169,7 @@ The template must keep:
 - the `{{corps}}` placeholder, where the content is inserted;
 - the `AsBuiltTable` table style.
 
-Available placeholders: `{{client}}`, `{{projet}}`, `{{prism_central}}`, `{{clusters}}`, `{{date}}`, `{{version}}`.
+Available placeholders: `{{client}}`, `{{projet}}`, `{{prism_central}}`, `{{clusters}}`, `{{date}}`, `{{version}}`, plus the labels `{{date_label}}`, `{{toc_title}}` and `{{toc_hint}}`, translated into the document language.
 
 ## Advanced settings
 
