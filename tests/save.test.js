@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { startServer, freePath } from '../server/app';
+import { startServer, freePath, revealCmd } from '../server/app';
 
 process.env.NO_OPEN = '1';   // pas d'explorateur ouvert pendant les tests
 
@@ -29,4 +29,9 @@ test('enregistrement : Téléchargements, sans écraser, et seul un fichier enre
 
 test('nom libre : caractères interdits par Windows remplacés', () => {
   expect(path.basename(freePath(os.tmpdir(), 'a:b?.docx'))).toBe('a_b_.docx');
+});
+
+test('explorer Windows : « /select, » séparé du chemin (sinon Explorer ouvre Documents)', () => {
+  const p = 'C:\\Users\\Jean Dupont\\Downloads\\as-built (2).docx';
+  expect(revealCmd(p, 'win32')).toEqual(['explorer', '/select,', p]);
 });

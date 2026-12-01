@@ -20,7 +20,9 @@ export function freePath(dir, name) {
 }
 
 // Montre un fichier dans l'explorateur de fichiers du système.
-const revealCmd = (path) => ({ win32: ['explorer', `/select,${path}`], darwin: ['open', '-R', path] }[process.platform]
+// Windows : « /select, » et le chemin en deux arguments. Collés, un chemin avec espace est mis entre
+// guillemets en bloc ("/select,C:\…"), Explorer ne le reconnaît pas et ouvre Documents.
+export const revealCmd = (path, platform = process.platform) => ({ win32: ['explorer', '/select,', path], darwin: ['open', '-R', path] }[platform]
   || ['xdg-open', dirname(path)]);
 
 // `page` : les routes de la page. Par défaut la page embarquée (import HTML de Bun) ; l'application
