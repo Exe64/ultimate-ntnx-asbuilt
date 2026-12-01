@@ -6,6 +6,22 @@ import template from '../assets/asbuilt-default.docx' with { type: 'file' };
 import { collectPcBundle, collectPes } from './bundle.js';
 import { isBundle } from '../web/exportFile.js';
 import { updateSource } from './update.js';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, dirname, extname, basename } from 'node:path';
+
+/** Un nom libre dans `dir` : « x (2).docx » si « x.docx » existe déjà. */
+export function freePath(dir, name) {
+  const safe = basename(String(name)).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_') || 'document';
+  const ext = extname(safe), stem = safe.slice(0, safe.length - ext.length);
+  let path = join(dir, safe);
+  for (let i = 2; existsSync(path); i++) path = join(dir, `${stem} (${i})${ext}`);
+  return path;
+}
+
+// Montre un fichier dans l'explorateur de fichiers du système.
+const revealCmd = (path) => ({ win32: ['explorer', `/select,${path}`], darwin: ['open', '-R', path] }[process.platform]
+  || ['xdg-open', dirname(path)]);
 
 // `page` : les routes de la page. Par défaut la page embarquée (import HTML de Bun) ; l'application
 // desktop passe la sienne, construite à part pour le navigateur.
@@ -14,13 +30,19 @@ import { updateSource } from './update.js';
 // `resume` : où garder le travail en cours le temps du redémarrage d'une mise à jour (desktop).
 // Jeton par lancement : la page le reçoit dans l'URL, toute autre origine l'ignore. Sans lui,
 // n'importe quel site ouvert dans le navigateur pourrait faire collecter ce serveur local.
-export function startServer(page = { '/': index }, update = updateSource(), resume = null) {
+// `downloads` : où la page enregistre ce qu'elle génère, pour pouvoir dire où et ouvrir le dossier.
+// ponytail: dossier « Downloads » du profil ; un dossier Téléchargements déplacé par l'utilisateur
+// n'est pas suivi (lire le Known Folder Windows si quelqu'un le demande).
+export function startServer(page = { '/': index }, update = updateSource(), resume = null,
+  downloads = join(homedir(), 'Downloads')) {
   const token = crypto.randomUUID();
   const denied = (req) => req.headers.get('x-token') !== token;
 
   // La collecte en cours, gardée en mémoire entre l'étape Prism Central et l'étape Prism Element.
   // Les identifiants, eux, ne sont jamais conservés.
   let bundle = null, ignoreSSL = true;
+  // Seuls les fichiers écrits ici peuvent être montrés : /api/reveal n'ouvre pas un chemin quelconque.
+  const saved = new Set();
 
   const api = (handler) => ({
     POST: async (req) => {
@@ -55,6 +77,30 @@ export function startServer(page = { '/': index }, update = updateSource(), resu
         if (!bundle) throw new Error('Collecter le Prism Central d\'abord');
         return { errors: await collectPes(bundle, Array.isArray(creds) ? creds : [], ignoreSSL) };
       }),
+      // Fichier généré par la page : écrit dans Téléchargements, sans écraser, et son chemin renvoyé.
+      '/api/save': {
+        POST: async (req) => {
+          if (denied(req)) return Response.json({ error: 'Jeton invalide' }, { status: 403 });
+          try {
+            const path = freePath(downloads, new URL(req.url).searchParams.get('name'));
+            await Bun.write(path, await req.arrayBuffer());
+            saved.add(path);
+            return Response.json({ path });
+          } catch (err) { return Response.json({ error: err.message || String(err) }, { status: 500 }); }
+        },
+      },
+      '/api/reveal': {
+        POST: async (req) => {
+          if (denied(req)) return Response.json({ error: 'Jeton invalide' }, { status: 403 });
+          const { path } = await req.json().catch(() => ({}));
+          if (!saved.has(path)) return Response.json({ error: 'Fichier inconnu' }, { status: 404 });
+          if (!process.env.NO_OPEN) {
+            try { Bun.spawn(revealCmd(path), { stdio: ['ignore', 'ignore', 'ignore'] }); }
+            catch (err) { return Response.json({ error: err.message || String(err) }, { status: 500 }); }
+          }
+          return Response.json({ ok: true });
+        },
+      },
       // Nouvelle version : vérifiée une fois au lancement ; la page lit la réponse.
       '/api/update': {
         GET: async (req) => {

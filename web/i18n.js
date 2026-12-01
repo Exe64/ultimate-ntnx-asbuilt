@@ -76,6 +76,7 @@ export const EN = {
   'Lecture de la collecte…': 'Reading the collection…',
   'Génération…': 'Generating…',
   'Document généré.': 'Document generated.',
+  'Ouvrir le dossier': 'Open folder',
   // New version band
   "L'application redémarre sur la nouvelle version ; la collecte en cours est conservée.":
     'The application restarts on the new version; the collection in progress is kept.',
@@ -95,6 +96,7 @@ const PATTERNS = [
   [/^· sans réponse : (.*)$/, '· no response: $1'],
   [/^non collecté \((.*)\)$/, 'not collected ($1)'],
   [/^Version (\S+) disponible\.$/, 'Version $1 available.'],
+  [/^Enregistré dans : (.+)$/, 'Saved to: $1'],
   [/^Rapport d'écarts généré : (\d+) écart\(s\)\.$/, 'Change report generated: $1 change(s).'],
   [/^Collecte de (.+) reprise après la mise à jour : (\d+) cluster\(s\)\.$/, 'Collection of $1 restored after the update: $2 cluster(s).'],
 ];

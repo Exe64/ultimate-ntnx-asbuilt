@@ -75,11 +75,31 @@ async function post(path, body) {
   return json;
 }
 
-function download(blob, name) {
+// Le serveur local enregistre le fichier dans Téléchargements et dit où ; s'il ne peut pas, le
+// navigateur le télécharge comme avant, sans chemin connu.
+async function download(blob, name) {
+  try {
+    const res = await fetch(`/api/save?name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'x-token': token }, body: blob });
+    if (res.ok) return (await res.json()).path;
+  } catch { /* téléchargement par le navigateur */ }
   const a = el('a', { href: URL.createObjectURL(blob), download: name });
   a.click();
   // Révoquer tout de suite peut annuler le téléchargement : certains navigateurs le démarrent après le clic.
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return null;
+}
+
+/** Message de fin d'une génération, avec l'emplacement du fichier et de quoi ouvrir son dossier. */
+function saved(text, path) {
+  status(text);
+  if (!path) return;
+  $('status').append(el('div', { className: 'saved' }, [
+    el('span', { textContent: `Enregistré dans : ${path}` }),
+    el('button', {
+      type: 'button', className: 'ghost', textContent: 'Ouvrir le dossier',
+      onclick: () => post('/api/reveal', { path }).catch(err => status(err.message || String(err), true)),
+    }),
+  ]));
 }
 
 // Saisies de l'étape 3, hors template : ce qu'un export garde et ce qu'un nouveau rendu doit rendre.
@@ -217,10 +237,9 @@ function renderDocumentStep() {
   writeInputs($('generate'), kept);
 }
 
-$('exportBtn').addEventListener('click', () => {
+$('exportBtn').addEventListener('click', async () => {
   const file = buildExport(bundle, readInputs($('generate')), version);
-  download(new Blob([JSON.stringify(file)], { type: 'application/json' }), exportFileName(bundle));
-  status('Collecte exportée.');
+  saved('Collecte exportée.', await download(new Blob([JSON.stringify(file)], { type: 'application/json' }), exportFileName(bundle)));
 });
 
 $('importFile').addEventListener('change', async (ev) => {
@@ -275,8 +294,7 @@ $('cmpBtn').addEventListener('click', async () => {
     const blob = await generateAsBuiltDocx(docx, model, {
       lang, template, images: {}, appVersion: version, branding: { customer: after.inputs?.values?.client || null },
     });
-    download(blob, compareFileName(model));
-    status(`Rapport d'écarts généré : ${total} écart(s).`);
+    saved(`Rapport d'écarts généré : ${total} écart(s).`, await download(blob, compareFileName(model)));
   } catch (err) { status(err.message || String(err), true); }
   working--; refreshUpdate();
   $('cmpBtn').disabled = false;
@@ -319,8 +337,7 @@ $('generate').addEventListener('submit', (ev) => {
     const blob = await generateAsBuiltDocx(docx, model, {
       lang, template, images, appVersion: version, branding: { customer: f.get('client') },
     });
-    download(blob, asBuiltFileName(model, 'docx'));
-    status('Document généré.');
+    saved('Document généré.', await download(blob, asBuiltFileName(model, 'docx')));
   });
 });
 
