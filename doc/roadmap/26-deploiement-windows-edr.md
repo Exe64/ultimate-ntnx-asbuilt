@@ -137,6 +137,8 @@ un document généré.
 | 2026-12-17 | Lot 2, CI 50122872314 — audit 4688 | ni powershell, reg, schtasks, cmd | launcher.exe → bun.exe → msedgewebview2.exe, rien d'autre | ✅ |
 | 2026-12-17 | Lot 2, CI 50122872314 — désinstallation | dossier supprimé | exit 0, 31 composants retirés, `bin` encore présent (fichiers écrits par l'app à l'exécution) | ❌ attendu revu : fichiers installés absents, restes listés |
 | 2026-12-17 | Lot 2, CI 50123861869 — tout le « Smoke test MSI » | vert | vert : 1603 si Setup, install, lien seul, audit propre, fichiers installés retirés ; reste `bin\app.log` (journal Electrobun) | ✅ PASS |
+| 2026-12-17 | Release v0.5.0, CI 50149754645 | MSI publié, lien latest/download 200 | test, release, desktop-windows verts ; .msi, .exe, Setup.zip attachés ; lien 200 | ✅ |
+| — | VDI protégé (manuel) | aucune alerte EDR, arbre sans powershell/reg/schtasks/cmd, document généré | en attente | ⏳ |
 
 ## Journal de session
 
@@ -144,5 +146,7 @@ un document généré.
 - ✅ Fait : diagnostic — le Setup.exe v0.4.5 contient `powershell.exe`, `reg.exe`, `schtasks.exe` et `CreateShortcut` ; recherche (disposition de l'installation, Updater, WiX v7, exe portable) ; cadrage ; plan créé.
 - ✅ Lot 1 (étapes 1-2) : mention EDR, lien de mise à jour direct ; PASS à l'itération 2 (YAML de ci.yml corrigé).
 - ✅ v0.4.6 publiée (CI verte : test, release, desktop-windows) avec la mention EDR dans les notes de version.
-- 🔄 En cours : lot 2 — étape 3 (`desktop/main.js`, détection à l'exécution ; ligne `local …` déplacée au démarrage pour garder le test de fumée existant), étapes 4-5 (`installer/app.wxs`, étapes CI « MSI » et « Smoke test MSI ») écrites, relecture adversariale en cours avant le premier passage CI.
+- ✅ Lot 2 (étapes 3-6) livré dans v0.5.0 (MSI vert en CI, audit 4688 propre).
+- 📋 Prochain : 🧪 Tests — test manuel sur le VDI, puis ✅ Validation.
+- (historique) lot 2 — étape 3 (`desktop/main.js`, détection à l'exécution ; ligne `local …` déplacée au démarrage pour garder le test de fumée existant), étapes 4-5 (`installer/app.wxs`, étapes CI « MSI » et « Smoke test MSI ») écrites, relecture adversariale en cours avant le premier passage CI.
 - 🚧 Blocages : aucun. Risque : `launcher.exe` sans `Resources\uninstall`.
