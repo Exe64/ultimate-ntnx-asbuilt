@@ -13,6 +13,8 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
 
 ## À faire
 
+- **[Issue: #26] `#26` — Déploiement Windows compatible EDR** 🟢 high · L — Exe portable mis en avant, puis MSI WiX par utilisateur sans powershell.exe, reg.exe ni schtasks.exe.
+  [`26-deploiement-windows-edr.md`](26-deploiement-windows-edr.md)
 - **[Issue: #15] `#15` — Sauvegarde automatique avant une mise à jour** 🟢 medium · M — La collecte et les saisies survivent au redémarrage d'une mise à jour.
   [`15-sauvegarde-avant-mise-a-jour.md`](15-sauvegarde-avant-mise-a-jour.md)
 - **[Issue: #16] `#16` — Comparaison de deux collectes** 🟢 medium · L — Rapport d'écarts .docx entre deux collectes exportées.
