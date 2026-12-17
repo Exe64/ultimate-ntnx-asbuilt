@@ -80,7 +80,18 @@ const PC_ENDPOINTS = [
   ['v4_guest_profiles',      'vmm',            '/ahv/config/vm-guest-customization-profiles', { absentOk: true, pick: ['name', 'description'] }],
   ['v4_image_placement_policies', 'vmm',       '/images/config/placement-policies', { pick: ['name', 'description', 'placementType', 'enforcementState'] }],
   ['v4_iscsi_clients',       'volumes',        '/config/iscsi-clients', { pick: ['iscsiInitiatorName', 'enabledAuthentications', 'numVirtualTargets', 'clusterReference', 'attachmentSite'] }],
+  // Plan #24 — réplication Files : globale au PC (pc.2024.1+), rattachée aux serveurs par leurs extId.
+  ['v4_files_replication_policies', 'files',   '/config/replication-policies', { absentOk: true, pick: ['extId', 'name', 'description', 'type', 'status', 'shouldIncludeNewMountTargets', 'shouldKeepDeletedFiles', 'replicationConfigurations'] }],
 ];
+
+// Plan #24 — sous-ressources Files, lues serveur par serveur (spec files v4.0, SDK 4.0.1). Le modèle
+// FileServer de la v4.0 GA ne porte que `name` et `extId` : version, FSVM, réseaux, DNS et AD
+// viennent du Prism Element (`vfilers_v1`). Les adresses e-mail de notification des quotas ne sont
+// pas gardées : donnée personnelle, inutile au document.
+const FILES_MOUNT_TARGET_PICK = ['extId', 'name', 'description', 'type', 'protocol', 'secondaryProtocol', 'maxSizeGB', 'path',
+  'isCompressionEnabled', 'isPreviousVersionEnabled', 'smbProperties', 'nfsProperties', 'wormSpec', 'state'];
+const FILES_SNAPSHOT_PICK = ['extId', 'type', 'maxRetentionCount', 'schedule'];
+const FILES_QUOTA_PICK = ['principalType', 'principalName', 'sizeInBytes', 'enforcementType', 'isNotificationEnabled'];
 
 // Flow Virtual Networking (plan #19) : interrogé seulement quand le PC déclare des VPC. Les tables de
 // routage ne sont pas lues : leurs routes demandent un appel par table, pour peu d'information.
@@ -126,6 +137,10 @@ const PE_ENDPOINTS = [
   // Sans Metro, AOS 7.6 répond 500 « features that are not enabled » : c'est « non configuré », pas une erreur.
   ['metro_witness_v1',       'prism.v1', '/cluster/metro_witness', { absentMessage: /not enabled or available/i, pick: (d) => ({ entities: (Array.isArray(d) ? d : d?.entities || []).map(w => ({
     witnessName: w.witnessName, clusterName: w.clusterName, ipAddresses: w.ipAddresses, nosFullVersion: w.nosFullVersion || w.nosVersion, markedForRemoval: w.markedForRemoval })) }) }],
+  // Plan #24 — serveurs Files hébergés par ce cluster : version, FSVM, réseaux, DNS, AD. Aucune spec
+  // publique : on garde l'objet, sans aucune clé qui sente l'identifiant (compte AD de jonction…).
+  // ponytail: forme non documentée, à resserrer en `pick` une fois relevée sur le lab.
+  ['vfilers_v1',             'prism.v1', '/vfilers', { pick: (d) => ({ entities: dropCredentials(Array.isArray(d) ? d : d?.entities || []) }) }],
   ['remote_support_v1',      'prism.v1', '/cluster/remote_support', { pick: (d) => ({
     enabled: d?.enable?.enabled ?? null, duration: d?.enable?.duration ?? null, connectionStatus: d?.tunnelDetails?.connectionStatus?.status ?? d?.tunnelDetails?.connectionStatus ?? null }) }],
   ['unprotected_vms_v1',     'prism.v1', '/protection_domains/unprotected_vms', { pick: (d) => ({ entities: (Array.isArray(d) ? d : d?.entities || []).map(v => ({
@@ -282,8 +297,46 @@ async function collectPc(client) {
   await perCluster(client, out, clusters, 'v4_rackable_units', '/rackable-units', (d) => d || []);
   await perCluster(client, out, clusters, 'v4_network_segments', '/network-segments', (d) => d || []);
   await perCluster(client, out, clusters, 'v4_storage_config', '/storage-config', (d) => (d ? [d] : []));
+
+  // Files : partages et snapshots par serveur, quotas par partage.
+  const fss = (out.data.v4_file_servers?.data || []).filter(f => f.extId).map(f => ({ fs: f.extId, fsName: f.name }));
+  await perParent(client, out, fss, 'v4_files_mount_targets', (p) => `/config/file-servers/${p.fs}/mount-targets`, FILES_MOUNT_TARGET_PICK);
+  // Les ACL de partage (noms et SID des comptes) ne sont pas gardées : volumineuses et nominatives.
+  for (const m of out.data.v4_files_mount_targets?.data || []) if (m.smbProperties) delete m.smbProperties.shareACL;
+  await perParent(client, out, fss, 'v4_files_snapshot_schedules', (p) => `/config/file-servers/${p.fs}/snapshot-schedules`, FILES_SNAPSHOT_PICK);
+  const shares = (out.data.v4_files_mount_targets?.data || []).filter(m => m.extId)
+    .map(m => ({ fs: m.fileServerExtId, fsName: m.fileServerName, mt: m.extId, mtName: m.name }));
+  await perParent(client, out, shares, 'v4_files_quota_policies', (p) => `/config/file-servers/${p.fs}/mount-targets/${p.mt}/quota-policies`, FILES_QUOTA_PICK);
   out.data = scrub(out.data);
   return out;
+}
+
+const pickFields = (x, pick) => Object.fromEntries(pick.filter(k => x[k] !== undefined).map(k => [k, x[k]]));
+
+const PARENT_TAGS = { fs: 'fileServerExtId', fsName: 'fileServerName', mt: 'mountTargetExtId', mtName: 'mountTargetName' };
+
+/**
+ * Une liste Files par parent (serveur, ou partage), chaque entrée marquée de ses parents. Même règle
+ * que perCluster : en erreur seulement si aucun parent n'a répondu, présente et vide sinon.
+ */
+async function perParent(client, out, parents, key, suffixOf, pick) {
+  if (!parents.length) {
+    // Rien à lire (aucun serveur, aucun partage) : c'est « aucun », pas une donnée manquante —
+    // sauf si la liste parente elle-même n'a pas été lue.
+    if (out.data.v4_file_servers) out.data[key] = { data: [] };
+    return;
+  }
+  out.collectors.total += 1;
+  let lastError = null;
+  const found = (await mapLimit(parents, HOST_CONCURRENCY, async (p) => {
+    try {
+      const list = await listAll(client, 'prism.v4/files', { suffix: suffixOf(p), pageSize: 100 });
+      const tags = Object.fromEntries(Object.entries(PARENT_TAGS).filter(([k]) => p[k] !== undefined).map(([k, name]) => [name, p[k]]));
+      return list.map(x => ({ ...pickFields(x, pick), ...tags }));
+    } catch (err) { lastError = err; return null; }
+  })).filter(Boolean);
+  if (found.length) { out.data[key] = { data: found.flat() }; out.collectors.ok += 1; }
+  else out.errors.push({ key, ...errorOf(lastError) });
 }
 
 /**
@@ -328,6 +381,15 @@ function scrub(v) {
   return Object.fromEntries(Object.entries(v)
     .filter(([k, x]) => !(SECRET_KEY.test(k) && typeof x === 'string'))
     .map(([k, x]) => [k, scrub(x)]));
+}
+
+// Plus strict que `scrub` : pour une réponse dont on ne connaît pas la forme, toute clé qui touche à
+// un identifiant part, quel que soit son type (objet `credentials`, `adminUsername`, `apiKey`…).
+const CREDENTIAL_KEY = /pass|secret|token|cred|key|user(name)?$|login/i;
+function dropCredentials(v) {
+  if (Array.isArray(v)) return v.map(dropCredentials);
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !CREDENTIAL_KEY.test(k)).map(([k, x]) => [k, dropCredentials(x)]));
 }
 
 const isPrismCentral = (c) => {

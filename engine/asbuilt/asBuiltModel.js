@@ -231,6 +231,9 @@ export function buildAsBuiltModel({
         list: (key) => asList(pcData[key]),
       },
       allClusters: clusters.map(c => ({ ...c.view, plan: c.plan })),
+      // Une clé lue cluster par cluster (Prism Element), à plat pour une section de niveau document :
+      // chaque entrée porte le nom de son cluster (`_cluster`).
+      clusterList: (key) => clusters.flatMap(c => asList(c.entry.data?.[key]).map(x => ({ ...x, _cluster: c.view.name }))),
       gaps, collection,
       row: (cells, provenance = 'api') => ({
         cells: cells.map(c => (c === undefined || c === '' ? null : c)),

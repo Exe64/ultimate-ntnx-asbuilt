@@ -126,6 +126,62 @@ function pcView(ctx) {
 /** Nom d'un cluster du parc à partir de son extId ; l'extId à défaut. */
 const clusterName = (ctx, id) => (id ? (ctx.allClusters.find(c => c.uuid === id)?.name || id) : null);
 
+const PE_ONLY = { fr: 'disponible avec les identifiants Prism Element', en: 'available with Prism Element credentials' };
+
+// Valeurs Files (spec files v4.0) : locales à ces sections, `USER` y désigne un compte et non un usage
+// de volume group comme dans VALUE_LABELS.
+const FILES_LABELS = {
+  STANDARD: ['Standard', 'Standard'], DISTRIBUTED: ['Distribué', 'Distributed'], HOMES: ['Répertoires personnels', 'Home directories'],
+  GENERAL: ['Général', 'General'], HOURLY: ['Toutes les heures', 'Hourly'], DAILY: ['Quotidien', 'Daily'],
+  WEEKLY: ['Hebdomadaire', 'Weekly'], MONTHLY: ['Mensuel', 'Monthly'], USER: ['Utilisateur', 'User'], GROUP: ['Groupe', 'Group'],
+  SOFT: ['Souple', 'Soft'], HARD: ['Stricte', 'Hard'], ENABLED: ['Activée', 'Enabled'], DISABLED: ['Désactivée', 'Disabled'],
+  PARTIALLY_ENABLED: ['Partiellement activée', 'Partially enabled'], SMART_DR: ['Smart DR', 'Smart DR'],
+  DATA_SYNC: ['Data Sync', 'Data Sync'], VDI_SYNC: ['VDI Sync', 'VDI Sync'],
+  MINUTE: ['min', 'min'], HOUR: ['h', 'h'], DAY: ['j', 'd'], WEEK: ['sem.', 'wk'], MONTH: ['mois', 'mo'],
+};
+const filesLabel = (ctx, v) => (v == null || v === '' ? null : FILES_LABELS[v]?.[ctx.lang === 'en' ? 1 : 0] ?? ctx.f.label(v));
+
+const first = (...vals) => vals.find(v => v != null && v !== '');
+const ipList = (list) => (list || []).map(x => (typeof x === 'string' ? x : x?.ipv4?.value || x?.value || x?.ip)).filter(Boolean);
+/** Un réseau de FSVM : adresses, et passerelle quand elle est connue. */
+const fsNetwork = (nets) => (nets || []).map(n => {
+  const ips = ipList(n.ipAddresses || n.ipAddressList || n.ips).join(', ');
+  const gw = first(n.gateway, n.defaultGateway, n.defaultGatewayIpv4Address);
+  return [ips, gw ? `gw ${typeof gw === 'string' ? gw : gw.value || gw.ipv4?.value}` : null].filter(Boolean).join(' ');
+}).filter(Boolean).join(' ; ') || null;
+
+/**
+ * Les serveurs de fichiers : la liste v4 du PC, complétée par ce que dit le Prism Element qui les
+ * héberge (`vfilers_v1`, rapproché par UUID puis par nom). Un serveur que seul le PE connaît (PC trop
+ * ancien pour files v4) reste listé.
+ * ponytail: champs `vfilers` lus par alias (aucune spec publique) ; à resserrer une fois relevés au lab.
+ */
+function fileServers(ctx) {
+  const pe = ctx.clusterList('vfilers_v1');
+  const used = new Set();
+  const merge = (v4, v) => {
+    if (v) used.add(v);
+    const nvms = Array.isArray(v?.nvms) ? v.nvms : [];
+    const mem = first(v?.memoryGiB, v?.memoryGib, v?.memoryPerNvmGib,
+      v?.memoryMib != null ? v.memoryMib / 1024 : null, nvms[0]?.memoryMib != null ? nvms[0].memoryMib / 1024 : null);
+    return {
+      extId: v4?.extId || null, name: v4?.name || v?.name, fromPe: Boolean(v),
+      version: first(v?.version, v?.fileServerVersion, v?.afsVersion),
+      cluster: first(v?._cluster, clusterName(ctx, v4?.clusterExtId)),
+      nvms: first(v?.numVms, v?.nvmsCount, v?.numCalculatedNvms, nvms.length || null),
+      vcpus: first(v?.numVcpus, v?.vcpus, v?.numVcpusPerNvm, nvms[0]?.numVcpus),
+      memoryGiB: mem != null ? Number(mem) : null,
+      clientNet: fsNetwork(v?.externalNetworks),
+      storageNet: fsNetwork(v?.internalNetworks),
+      dns: ipList(first(v?.dnsServerIpAddresses, v?.dnsServers)).join(', ') || null,
+      ntp: (first(v?.ntpServers, v?.ntpServerIpAddresses) || []).map(x => (typeof x === 'string' ? x : x?.value || x?.ipv4?.value || x?.fqdn?.value)).filter(Boolean).join(', ') || null,
+      adDomain: first(v?.windowsAdDomainName, v?.adDomainName, v?.adDetails?.windowsAdDomainName),
+    };
+  };
+  const out = ctx.pc.list('v4_file_servers').map(f => merge(f, pe.find(v => v.uuid && v.uuid === f.extId) || pe.find(v => v.name === f.name)));
+  return [...out, ...pe.filter(v => !used.has(v)).map(v => merge(null, v))];
+}
+
 /** Les VM du PC, retrouvées dans l'inventaire v4 par leurs IP. */
 function pcVms(ctx, ips) {
   if (!ips.length) return [];
@@ -630,17 +686,134 @@ const PC_SECTIONS = [
       };
     },
   },
+  // Nutanix Files (plan #24). Le PC v4.0 donne les serveurs (nom seulement), partages, snapshots,
+  // réplication et quotas ; version, FSVM, réseaux, DNS et AD ne viennent que du Prism Element
+  // (`vfilers_v1`), quand ses identifiants ont été fournis.
   {
     id: 'pc.files', chapter: 'pc', kind: 'table',
     title: { fr: 'Nutanix Files', en: 'Nutanix Files' },
     keys: ['v4_file_servers'],
-    // La spec v4.0 ne garantit que le nom ; version et cluster s'affichent quand le PC les rend.
     build: (ctx) => {
-      const fss = ctx.pc.list('v4_file_servers');
+      const fss = fileServers(ctx);
       if (!fss.length) return null;
+      const shares = ctx.pc.list('v4_files_mount_targets');
       return {
-        columns: [{ fr: 'Serveur de fichiers', en: 'File Server' }, { fr: 'Version', en: 'Version' }, { fr: 'Cluster', en: 'Cluster' }],
-        rows: fss.map(f => ctx.row([f.name, f.version, clusterName(ctx, f.clusterExtId)], 'api')),
+        columns: [
+          { fr: 'Serveur de fichiers', en: 'File Server' }, { fr: 'Version', en: 'Version' }, { fr: 'Cluster', en: 'Cluster' },
+          { fr: 'FSVM', en: 'FSVMs' }, { fr: 'vCPU par FSVM', en: 'vCPUs per FSVM' }, { fr: 'Mémoire par FSVM', en: 'Memory per FSVM' },
+          { fr: 'Partages', en: 'Shares' },
+        ],
+        rows: fss.map(f => ctx.row([
+          f.name, f.version, f.cluster, f.nvms, f.vcpus, f.memoryGiB != null ? ctx.f.gb(f.memoryGiB) : null,
+          f.extId ? shares.filter(s => s.fileServerExtId === f.extId).length : null,
+        ], 'api')),
+      };
+    },
+  },
+  {
+    id: 'pc.filesnet', chapter: 'pc', kind: 'table',
+    title: { fr: 'Nutanix Files : réseau et annuaire', en: 'Nutanix Files: Network and Directory' },
+    keys: ['vfilers_v1'],
+    build: (ctx) => {
+      const fss = fileServers(ctx).filter(f => f.fromPe);
+      if (!fss.length) return fileServers(ctx).length ? ctx.notCollected(PE_ONLY) : null;
+      return {
+        columns: [
+          { fr: 'Serveur de fichiers', en: 'File Server' }, { fr: 'Réseau client', en: 'Client Network' },
+          { fr: 'Réseau de stockage', en: 'Storage Network' }, { fr: 'DNS', en: 'DNS' }, { fr: 'NTP', en: 'NTP' },
+          { fr: 'Domaine AD', en: 'AD Domain' },
+        ],
+        rows: fss.map(f => ctx.row([f.name, f.clientNet, f.storageNet, f.dns, f.ntp, f.adDomain], 'api')),
+      };
+    },
+  },
+  {
+    id: 'pc.filesshares', chapter: 'pc', kind: 'table',
+    title: { fr: 'Nutanix Files : partages et exports', en: 'Nutanix Files: Shares and Exports' },
+    keys: ['v4_files_mount_targets'],
+    build: (ctx) => {
+      const shares = ctx.pc.list('v4_files_mount_targets');
+      if (!shares.length) return null;
+      return {
+        columns: [
+          { fr: 'Partage', en: 'Share' }, { fr: 'Serveur', en: 'Server' }, { fr: 'Protocole', en: 'Protocol' },
+          { fr: 'Type', en: 'Type' }, { fr: 'Taille max.', en: 'Max Size' }, { fr: 'ABE', en: 'ABE' },
+          { fr: 'Compression', en: 'Compression' }, { fr: 'Versions précédentes', en: 'Previous Versions' },
+        ],
+        rows: shares.map(s => ctx.row([
+          s.path ? `${s.name} (${s.path})` : s.name, s.fileServerName,
+          [s.protocol, ...(s.secondaryProtocol || [])].filter(p => p && p !== 'NONE').join(', '),
+          filesLabel(ctx, s.type),
+          // ponytail: 0 ou absent = « sans limite » d'après l'interface ; la spec ne le dit pas (à confirmer au lab).
+          s.maxSizeGB > 0 ? ctx.f.gb(s.maxSizeGB) : null,
+          s.protocol === 'SMB' ? ctx.f.bool(s.smbProperties?.isAccessBasedEnumerationEnabled) : null,
+          ctx.f.bool(s.isCompressionEnabled), ctx.f.bool(s.isPreviousVersionEnabled),
+        ], 'api')),
+      };
+    },
+  },
+  {
+    id: 'pc.filessnapshots', chapter: 'pc', kind: 'table',
+    title: { fr: 'Nutanix Files : planification des snapshots', en: 'Nutanix Files: Snapshot Schedules' },
+    keys: ['v4_files_snapshot_schedules'],
+    build: (ctx) => {
+      const list = ctx.pc.list('v4_files_snapshot_schedules');
+      if (!list.length) return null;
+      return {
+        columns: [
+          { fr: 'Serveur', en: 'Server' }, { fr: 'Fréquence', en: 'Frequency' },
+          { fr: 'Jours', en: 'Days' }, { fr: 'Snapshots conservés', en: 'Snapshots Kept' },
+        ],
+        rows: list.map(s => ctx.row([
+          s.fileServerName, filesLabel(ctx, s.type),
+          (s.schedule?.daysOfWeek || s.schedule?.daysOfMonth || []).join(', ') || null,
+          s.maxRetentionCount,
+        ], 'api')),
+      };
+    },
+  },
+  {
+    id: 'pc.filesreplication', chapter: 'pc', kind: 'table',
+    title: { fr: 'Nutanix Files : réplication', en: 'Nutanix Files: Replication' },
+    keys: ['v4_files_replication_policies'],
+    build: (ctx) => {
+      const names = new Map(ctx.pc.list('v4_file_servers').map(f => [f.extId, f.name]));
+      // Un serveur distant (autre PC) n'est connu que par son extId.
+      const fs = (id) => (id ? names.get(id) || id : null);
+      const rows = ctx.pc.list('v4_files_replication_policies').flatMap(p => (p.replicationConfigurations?.length ? p.replicationConfigurations : [{}])
+        .map(rc => ctx.row([
+          p.name, filesLabel(ctx, p.type), fs(rc.primaryFileServerExtId), fs(rc.secondaryFileServerExtId),
+          rc.schedule?.frequency != null ? `${rc.schedule.frequency} ${filesLabel(ctx, rc.schedule.scheduleInterval) || ''}`.trim() : null,
+          (rc.replicationEntities || []).map(e => e.primaryFileServerMountTargetPath).filter(Boolean).join(', ') || null,
+          filesLabel(ctx, rc.status || p.status),
+        ], 'api')));
+      if (!rows.length) return null;
+      return {
+        columns: [
+          { fr: 'Politique', en: 'Policy' }, { fr: 'Type', en: 'Type' }, { fr: 'Source', en: 'Source' },
+          { fr: 'Cible', en: 'Target' }, { fr: 'Planification', en: 'Schedule' }, { fr: 'Partages', en: 'Shares' },
+          { fr: 'État', en: 'State' },
+        ],
+        rows,
+      };
+    },
+  },
+  {
+    id: 'pc.filesquotas', chapter: 'pc', kind: 'table', defaultEnabled: false,
+    title: { fr: 'Nutanix Files : quotas', en: 'Nutanix Files: Quotas' },
+    keys: ['v4_files_quota_policies'],
+    build: (ctx) => {
+      const list = ctx.pc.list('v4_files_quota_policies');
+      if (!list.length) return null;
+      return {
+        columns: [
+          { fr: 'Serveur', en: 'Server' }, { fr: 'Partage', en: 'Share' }, { fr: 'Utilisateur ou groupe', en: 'User or Group' },
+          { fr: 'Type', en: 'Type' }, { fr: 'Quota', en: 'Quota' }, { fr: 'Application', en: 'Enforcement' },
+        ],
+        rows: list.map(q => ctx.row([
+          q.fileServerName, q.mountTargetName, q.principalName, filesLabel(ctx, q.principalType),
+          q.sizeInBytes != null ? ctx.f.gb(q.sizeInBytes / 2 ** 30) : null, filesLabel(ctx, q.enforcementType),
+        ], 'api')),
       };
     },
   },

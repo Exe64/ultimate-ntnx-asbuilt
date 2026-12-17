@@ -147,7 +147,20 @@ test('collecte sur un Prism auto-signé → bundle → .docx', async () => {
     expect(peAll.find(x => x.id === 'cfg.unprotected').rows.map(r => r.cells)).toEqual([['app-01', 'gondor-1', 'on']]);
     expect(cells('pc.images')).toEqual([['ubuntu-24.04', 'DISK_IMAGE', '4.00 Go', 'Gondor']]);
     expect(cells('pc.flow')).toEqual([['web-app', 'APPLICATION', 'ENFORCE', null]]);
-    expect(cells('pc.files')).toEqual([['files01', null, null]]);
+    // Plan #24 : Files détaillé. Le PC donne partages, snapshots, réplication et quotas ; le PE (vfilers) le reste.
+    expect(cells('pc.files')).toEqual([['files01', '5.1', 'Gondor', 3, 4, '12.00 Go', 2]]);
+    expect(cells('pc.filesnet')).toEqual([['files01', '10.0.1.11, 10.0.1.12, 10.0.1.13 gw 10.0.1.1', '10.0.0.71 gw 10.0.0.1', '10.0.0.2', 'pool.ntp.org', 'gondor.local']]);
+    expect(cells('pc.filesshares')).toEqual([
+      ['users', 'files01', 'SMB, NFS', 'Répertoires personnels', '500.00 Go', 'Oui', 'Oui', 'Oui'],
+      ['exports', 'files01', 'NFS', 'Standard', null, null, 'Non', null],
+    ]);
+    expect(cells('pc.filessnapshots')).toEqual([['files01', 'Hebdomadaire', '1, 5', 4]]);
+    expect(cells('pc.filesreplication')).toEqual([['users-dr', 'Smart DR', 'files01', 'fs-remote', '10 min', '/users', 'Activée']]);
+    const files = buildAsBuiltModel({ bundle, lang: 'fr', enabled: null }).sections.find(x => x.id === 'pc.filesquotas');
+    expect(files.rows.map(r => r.cells)).toEqual([['files01', 'users', 'GONDOR\\boromir', 'Utilisateur', '10.00 Go', 'Stricte']]);
+    expect(sheet.some(x => x.id === 'pc.filesquotas')).toBe(false);   // décochée par défaut
+    // Ni les identifiants AD du PE, ni les ACL de partage, ni les e-mails de notification.
+    expect(JSON.stringify(bundle)).not.toMatch(/k-aduser|k-adpass|k-acl|k-mail/);
     expect(cells('pc.volumes')).toEqual([['vg-sql', 'Gondor', 'USER', 'SHARED', 'iqn-vg-sql']]);
     for (const id of ['pc.vpcs', 'pc.objects']) expect(sheet.find(x => x.id === id).emptyText).toBe('Non configuré');
     expect(bundle.pc.source.errors.map(e => e.key).filter(k => /rsyslog|ssl|images|policies|vpcs|file|object|volume/.test(k))).toEqual([]);

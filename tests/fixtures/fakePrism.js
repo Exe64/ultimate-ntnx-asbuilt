@@ -74,7 +74,30 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
         { name: 'web-app', type: 'APPLICATION', state: 'ENFORCE', isSystemDefined: false },
         { name: 'built-in', type: 'QUARANTINE', state: 'ENFORCE', isSystemDefined: true },
       ] }) : new Response('{}', { status: 403 });
-      if (pathname.endsWith('/config/file-servers')) return Response.json({ data: [{ name: 'files01' }] });
+      // Plan #24 : formes de la spec files v4.0 (SDK 4.0.1). Le PE dit le reste (`/v1/vfilers`, forme supposée).
+      if (pathname.endsWith('/config/file-servers')) return Response.json({ data: [{ extId: 'fs-1', name: 'files01' }] });
+      if (pathname.endsWith('/config/file-servers/fs-1/mount-targets')) return Response.json({ data: [
+        { extId: 'mt-1', name: 'users', type: 'HOMES', protocol: 'SMB', secondaryProtocol: ['NFS'], maxSizeGB: 500, isCompressionEnabled: true, isPreviousVersionEnabled: true,
+          smbProperties: { isAccessBasedEnumerationEnabled: true, shareACL: [{ userOrGroupName: 'k-acl', sid: 'S-1-5-21' }] } },
+        { extId: 'mt-2', name: 'exports', type: 'STANDARD', protocol: 'NFS', maxSizeGB: 0, isCompressionEnabled: false },
+      ] });
+      if (pathname.endsWith('/config/file-servers/fs-1/snapshot-schedules')) return Response.json({ data: [
+        { extId: 'ss-1', type: 'WEEKLY', maxRetentionCount: 4, schedule: { $objectType: 'files.v4.config.WeeklySchedule', daysOfWeek: [1, 5] } },
+      ] });
+      if (pathname.endsWith('/mount-targets/mt-1/quota-policies')) return Response.json({ data: [
+        { principalType: 'USER', principalName: 'GONDOR\\boromir', sizeInBytes: 10 * 2 ** 30, enforcementType: 'HARD', notificationRecipients: ['k-mail@gondor.local'] },
+      ] });
+      if (pathname.endsWith('/mount-targets/mt-2/quota-policies')) return Response.json({ data: [] });
+      if (pathname.endsWith('/files/v4.0/config/replication-policies')) return Response.json({ data: [
+        { extId: 'rp-1', name: 'users-dr', type: 'SMART_DR', status: 'ENABLED', replicationConfigurations: [
+          { primaryFileServerExtId: 'fs-1', secondaryFileServerExtId: 'fs-remote', status: 'ENABLED', schedule: { frequency: 10, scheduleInterval: 'MINUTE' },
+            replicationEntities: [{ primaryFileServerMountTargetPath: '/users' }] }] },
+      ] });
+      if (pathname.endsWith('/v1/vfilers')) return Response.json({ entities: [
+        { uuid: 'fs-1', name: 'files01', version: '5.1', numVms: 3, numVcpus: 4, memoryGiB: 12, dnsDomainName: 'gondor.local',
+          dnsServerIpAddresses: ['10.0.0.2'], ntpServers: ['pool.ntp.org'], windowsAdDomainName: 'gondor.local', windowsAdUsername: 'k-aduser', windowsAdPassword: 'k-adpass',
+          externalNetworks: [{ ipAddresses: ['10.0.1.11', '10.0.1.12', '10.0.1.13'], gateway: '10.0.1.1' }], internalNetworks: [{ ipAddresses: ['10.0.0.71'], gateway: '10.0.0.1' }] },
+      ] });
       if (pathname.endsWith('/config/object-stores')) return new Response('{"message":"Http request to endpoint 0:127.0.0.1:7301 failed"}', { status: 503 });
       if (pathname.endsWith('/config/volume-groups')) return Response.json({ data: [
         { name: 'vg-sql', clusterReference: 'c-1', usageType: 'USER', sharingStatus: 'SHARED', targetName: 'iqn-vg-sql', iscsiFeatures: { targetSecret: 'k-chap' } },

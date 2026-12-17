@@ -57,8 +57,8 @@ le Prism Central, et celle de NDB, lue sur l'appliance NDB que l'utilisateur ren
 
 ## Étapes
 
-- [ ] Étape 1 — Inventaire sur les specs officielles : Files v4 (file-servers, mount-targets, politiques de snapshot, de réplication et de quota) et NDB `/era/v0.9` (clusters, profils, SLA, time machines, bases, serveurs de bases). Pour chacune : chemins, champs utiles, champs sensibles à écarter avec `pick`. Repli par l'API du Files Manager si le PC ne sert pas une sous-ressource (M · reasoning → Opus)
-- [ ] Étape 2 — Files : collecteurs PC, dont les appels par serveur de fichiers pour ses sous-ressources ; sections « Serveur de fichiers », « Partages », « Protection » et « Quotas » (décochée), qui remplacent `pc.files` (M · standard → Sonnet)
+- [x] Étape 1 — Inventaire sur les specs officielles : Files v4 (file-servers, mount-targets, politiques de snapshot, de réplication et de quota) et NDB `/era/v0.9` (clusters, profils, SLA, time machines, bases, serveurs de bases). Pour chacune : chemins, champs utiles, champs sensibles à écarter avec `pick`. Repli par l'API du Files Manager si le PC ne sert pas une sous-ressource (M · reasoning → Opus)
+- [x] Étape 2 — Files : collecteurs PC, dont les appels par serveur de fichiers pour ses sous-ressources ; sections « Serveur de fichiers », « Partages », « Protection » et « Quotas » (décochée), qui remplacent `pc.files` (M · standard → Sonnet)
 - [ ] Étape 3 — NDB côté serveur : client REST (auth basique, certificat auto-signé accepté comme pour le PC, délai et erreurs isolées par appel), collecteurs, aucun secret dans le bundle ni dans l'export (M · reasoning → Opus)
 - [ ] Étape 4 — Interface : étape facultative « NDB » après le PE (URL, identifiants, test de connexion, Passer), en français et en anglais (M · standard → Sonnet)
 - [ ] Étape 5 — Sections NDB dans le chapitre « Nutanix Database Service » : plateforme, profils, SLA et time machines, bases et serveurs (décochée) (M · standard → Sonnet)
@@ -75,10 +75,45 @@ le Prism Central, et celle de NDB, lue sur l'appliance NDB que l'utilisateur ren
 | Accès NDB | Étape facultative, rien n'est mémorisé | Même modèle que l'étape Prism Element |
 | Sections volumineuses | Quotas Files et bases NDB décochés par défaut | Même règle que les droits d'accès et les STIG (#18, #19) |
 | Formes de réponse | Relevées sur le lab (Files déployé, NDB réel) | CONTEXT : la spec ne suffit pas |
+| Place de la saisie NDB | Étape « NDB » entre Prism Element et Document | Les collectes PC et PE restent intactes ; un échec NDB reste isolé |
+| Livraison | Sur main, un commit par étape | Comme les plans précédents ; chaque étape s'annule avec `git revert` |
+| Release | Après la validation sur le lab | Files et NDB réels vérifiés avant de publier |
+| Anciennes collectes | Clés absentes → « Non collecté » | Comportement existant, aucune erreur à l'import |
+| Files : source du détail serveur | PE v1 `/vfilers` (repli), lu par alias, filtre d'identifiants strict | Inventaire : le `FileServer` de files v4.0 GA n'a que `name` et `extId` (spec, SDK Python et Go 4.0.1) ; `vfilers` n'a pas de spec publique, forme à relever au lab |
+| Files : endpoints PC | mount-targets et snapshot-schedules par serveur, quota-policies par partage, replication-policies global | Chemins confirmés par deux sources (SDK Python et Go 4.0.1) |
+| Files : données écartées | ACL de partage, e-mails de notification des quotas | Nominatives, volumineuses, inutiles au document |
+| NDB : accès | `https://<ndb>/era/v0.9`, port 443, auth basique à chaque appel, test sur `GET /users/me` | Spec OpenAPI nutanix.dev, client Terraform et collection Ansible |
+| NDB : version | Aucun endpoint ; `dbservers[].eraVersion` en indice | Spec v0.9 : pas de `/about` ni `/version` |
+| NDB : secrets | Propriétés `secure: true` et noms en `pass|secret|key|token|cred|ssh|private` écartés, champs choisis | Profils WindowsDomain, bases et serveurs portent des mots de passe |
 
 ## Tests
 
-> Renseignée à l'étape 🧪 Tests.
+### Prérequis pour les tests
+
+```bash
+echo "=== Go To Repo ==="
+cd /srv/dev/ultimate-ntnx-asbuilt
+BUN=/srv/dev/ultimate-ntnx-asbuilt/node_modules/.bin/bun
+```
+
+### Procédure de test
+
+```bash
+echo "=== T1 Full Suite ==="
+$BUN test 2>&1 | tail -4
+
+echo "=== T2 Live Collection With Files (fake Prism) ==="
+$BUN test tests/asbuilt.test.js -t "collecte" 2>&1 | tail -4
+
+echo "=== T3 No Secret Or Personal Data From Files ==="
+grep -c "k-aduser\|k-adpass\|k-acl\|k-mail" tests/fixtures/fakePrism.js
+grep -n "not.toMatch(/k-aduser" tests/asbuilt.test.js
+```
+
+**Résultats attendus :**
+- T1 : `0 fail`.
+- T2 : `0 fail` ; `pc.files` (version, cluster, FSVM, vCPU, mémoire, nombre de partages), `pc.filesnet`, `pc.filesshares`, `pc.filessnapshots`, `pc.filesreplication` remplis ; `pc.filesquotas` absent par défaut et rempli quand toutes les sections sont cochées.
+- T3 : les secrets `k-…` existent dans le faux Prism (≥ 1) et une assertion vérifie qu'ils n'atteignent pas le bundle.
 
 ### Résultats joués et vérifiés
 
