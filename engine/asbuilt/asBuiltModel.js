@@ -237,6 +237,8 @@ export function buildAsBuiltModel({
       allClusters: clusters.map(c => ({ ...c.view, plan: c.plan })),
       // Une clé lue cluster par cluster (Prism Element), à plat pour une section de niveau document :
       // chaque entrée porte le nom de son cluster (`_cluster`).
+      // Un Prism Element au moins a été lu : une clé PE absente est alors une erreur, pas un manque d'identifiants.
+      peCollected: clusters.some(c => c.entry.source?.kind === 'live'),
       clusterList: (key) => clusters.flatMap(c => asList(c.entry.data?.[key]).map(x => ({ ...x, _cluster: c.view.name }))),
       gaps, collection,
       row: (cells, provenance = 'api') => ({

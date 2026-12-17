@@ -9,6 +9,8 @@ import * as docx from 'docx';
 import { buildAsBuiltModel } from '../engine/asbuilt/asBuiltModel';
 import { generateAsBuiltDocx } from '../engine/asbuilt/exportAsBuiltDocx';
 import { bundle as fixtureBundle } from '../engine/asbuilt/__fixtures__/middleEarth';
+import { compareCollections } from '../engine/asbuilt/compare';
+import { buildExport } from '../web/exportFile';
 
 const SECRETS = /k-userpass|k-pe-user|k-pe-pass|k-ms-user|k-ms-pass|k-domainpass|k-tmsecure|k-dbpass|k-nodesecure|k-accesskey|k-vmpass/;
 
@@ -103,4 +105,53 @@ test('NDB : étape passée → « Non configuré » ; collecte d\'avant le plan 
   for (const s of skipped.filter(x => x.id !== 'ndb.info')) expect(s.emptyText).toBe('Non configuré');
   const old = buildAsBuiltModel({ bundle: structuredClone(fixtureBundle), lang: 'fr' }).sections.filter(x => x.chapter === 'ndb');
   for (const s of old) expect(s.emptyText).toMatch(/^Non collecté/);
+});
+
+// Revue du plan #24 : états vides justes, formes inattendues de `vfilers`, adresse NDB normalisée, périmètre du rapport d'écarts.
+
+const withFiles = (pc = {}, peVfilers, live = false) => {
+  const b = structuredClone(fixtureBundle);
+  Object.assign(b.pc.data, pc);
+  if (peVfilers !== undefined) b.clusters[0].data.vfilers_v1 = peVfilers;
+  if (live) b.clusters[0].source = { kind: 'live', collectors: { ok: 1, total: 2 }, errors: [] };
+  return buildAsBuiltModel({ bundle: b, lang: 'fr', enabled: null }).sections;
+};
+const section = (sections, id) => sections.find(s => s.id === id);
+
+test('Files : aucun serveur → « Non configuré », y compris pour le réseau', () => {
+  const s = withFiles({ v4_file_servers: { data: [] } }, { entities: [] }, true);
+  for (const id of ['pc.files', 'pc.filesnet']) expect(section(s, id).emptyText).toBe('Non configuré');
+});
+
+test('Files : partages non lus → pas de compte (et pas un 0)', () => {
+  const s = withFiles({ v4_file_servers: { data: [{ extId: 'fs-1', name: 'files01' }] } });
+  expect(section(s, 'pc.files').rows[0].cells[6]).toBe(null);
+});
+
+test('Files : PE lu mais vfilers absent → la raison le dit ; valeurs seules au lieu de listes → pas d\'erreur', () => {
+  const pc = { v4_file_servers: { data: [{ extId: 'fs-1', name: 'files01' }] } };
+  expect(section(withFiles(pc, undefined, true), 'pc.filesnet').emptyText).toMatch(/non lus sur le Prism Element/);
+  expect(section(withFiles(pc), 'pc.filesnet').emptyText).toMatch(/identifiants Prism Element/);
+  const odd = withFiles(pc, { entities: [{ uuid: 'fs-1', name: 'files01', externalNetworks: { ipAddresses: '10.0.1.11' }, ntpServers: 'pool.ntp.org', dnsServerIpAddresses: '10.0.0.2' }] });
+  expect(section(odd, 'pc.filesnet').rows[0].cells).toEqual(['files01', '10.0.1.11', null, '10.0.0.2', 'pool.ntp.org', null]);
+});
+
+test('NDB : adresse saisie avec schéma et espaces → adresse nue dans le document', async () => {
+  const ndb = startFakeNdb();
+  try {
+    const out = await collectNdb({ ndbHost: ` https://${ndb.host}/ `, ndbUser: 'admin', ndbPass: 'secret' });
+    expect(out.host).toBe(ndb.host);
+    expect(out.source.target).toBe(ndb.host);
+  } finally { ndb.stop(); }
+});
+
+test('rapport d\'écarts : une section NDB a pour périmètre NDB, pas le Prism Central', () => {
+  const at = (b, d) => ({ ...buildExport(b, { values: {}, checked: [] }, '0.5.0'), exportedAt: d });
+  const a = { ...structuredClone(fixtureBundle), ndb: skippedNdb() };
+  const b = structuredClone(a);
+  b.ndb = { host: 'ndb.lab', source: { kind: 'live', collectors: { ok: 1, total: 1 }, errors: [] },
+    data: { ...skippedNdb().data, ndb_slas: { data: [{ id: 's', name: 'GOLD', dailyRetention: 7 }] } } };
+  const { model } = compareCollections(at(a, '2026-12-01T00:00:00Z'), at(b, '2026-12-17T00:00:00Z'), { lang: 'fr' });
+  const summary = model.sections.find(s => s.id === 'diff.summary').rows.map(r => r.cells);
+  expect(summary.find(r => r[0] === 'SLA NDB')[1]).toBe('NDB');
 });

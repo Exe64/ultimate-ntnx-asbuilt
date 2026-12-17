@@ -128,6 +128,7 @@ function pcView(ctx) {
 const clusterName = (ctx, id) => (id ? (ctx.allClusters.find(c => c.uuid === id)?.name || id) : null);
 
 const PE_ONLY = { fr: 'disponible avec les identifiants Prism Element', en: 'available with Prism Element credentials' };
+const VFILERS_UNREAD = { fr: 'serveurs Files non lus sur le Prism Element (vfilers_v1)', en: 'Files servers not read from Prism Element (vfilers_v1)' };
 
 // Valeurs Files (spec files v4.0) : locales à ces sections, `USER` y désigne un compte et non un usage
 // de volume group comme dans VALUE_LABELS.
@@ -143,9 +144,11 @@ const FILES_LABELS = {
 const filesLabel = (ctx, v) => (v == null || v === '' ? null : FILES_LABELS[v]?.[ctx.lang === 'en' ? 1 : 0] ?? ctx.f.label(v));
 
 const first = (...vals) => vals.find(v => v != null && v !== '');
-const ipList = (list) => (list || []).map(x => (typeof x === 'string' ? x : x?.ipv4?.value || x?.value || x?.ip)).filter(Boolean);
+// Forme non documentée (`vfilers`) : une valeur seule vaut une liste d'un élément.
+const arr = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
+const ipList = (list) => arr(list).map(x => (typeof x === 'string' ? x : x?.ipv4?.value || x?.value || x?.ip)).filter(Boolean);
 /** Un réseau de FSVM : adresses, et passerelle quand elle est connue. */
-const fsNetwork = (nets) => (nets || []).map(n => {
+const fsNetwork = (nets) => arr(nets).map(n => {
   const ips = ipList(n.ipAddresses || n.ipAddressList || n.ips).join(', ');
   const gw = first(n.gateway, n.defaultGateway, n.defaultGatewayIpv4Address);
   return [ips, gw ? `gw ${typeof gw === 'string' ? gw : gw.value || gw.ipv4?.value}` : null].filter(Boolean).join(' ');
@@ -175,7 +178,7 @@ function fileServers(ctx) {
       clientNet: fsNetwork(v?.externalNetworks),
       storageNet: fsNetwork(v?.internalNetworks),
       dns: ipList(first(v?.dnsServerIpAddresses, v?.dnsServers)).join(', ') || null,
-      ntp: (first(v?.ntpServers, v?.ntpServerIpAddresses) || []).map(x => (typeof x === 'string' ? x : x?.value || x?.ipv4?.value || x?.fqdn?.value)).filter(Boolean).join(', ') || null,
+      ntp: arr(first(v?.ntpServers, v?.ntpServerIpAddresses)).map(x => (typeof x === 'string' ? x : x?.value || x?.ipv4?.value || x?.fqdn?.value)).filter(Boolean).join(', ') || null,
       adDomain: first(v?.windowsAdDomainName, v?.adDomainName, v?.adDetails?.windowsAdDomainName),
     };
   };
@@ -697,6 +700,8 @@ const PC_SECTIONS = [
     build: (ctx) => {
       const fss = fileServers(ctx);
       if (!fss.length) return null;
+      // Partages non lus (collecte d'avant le plan #24, ou en erreur) : pas de compte, plutôt qu'un 0 faux.
+      const read = ctx.pc.one('v4_files_mount_targets') !== undefined;
       const shares = ctx.pc.list('v4_files_mount_targets');
       return {
         columns: [
@@ -706,7 +711,7 @@ const PC_SECTIONS = [
         ],
         rows: fss.map(f => ctx.row([
           f.name, f.version, f.cluster, f.nvms, f.vcpus, f.memoryGiB != null ? ctx.f.gb(f.memoryGiB) : null,
-          f.extId ? shares.filter(s => s.fileServerExtId === f.extId).length : null,
+          f.extId && read ? shares.filter(s => s.fileServerExtId === f.extId).length : null,
         ], 'api')),
       };
     },
@@ -714,10 +719,11 @@ const PC_SECTIONS = [
   {
     id: 'pc.filesnet', chapter: 'pc', kind: 'table',
     title: { fr: 'Nutanix Files : réseau et annuaire', en: 'Nutanix Files: Network and Directory' },
-    keys: ['vfilers_v1'],
+    // Clé lue au niveau du PC : sans serveur de fichiers, « Non configuré » (vfilers_v1 est une clé de cluster).
+    keys: ['v4_file_servers'],
     build: (ctx) => {
       const fss = fileServers(ctx).filter(f => f.fromPe);
-      if (!fss.length) return fileServers(ctx).length ? ctx.notCollected(PE_ONLY) : null;
+      if (!fss.length) return fileServers(ctx).length ? ctx.notCollected(ctx.peCollected ? VFILERS_UNREAD : PE_ONLY) : null;
       return {
         columns: [
           { fr: 'Serveur de fichiers', en: 'File Server' }, { fr: 'Réseau client', en: 'Client Network' },

@@ -68,8 +68,9 @@ export const NDB_ENDPOINTS = [
 
 export const NDB_KEYS = NDB_ENDPOINTS.map(([key]) => key);
 
-function ndbClient(host, user, pass, ignoreSSL) {
-  const h = String(host).trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+const bareHost = (host) => String(host).trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+
+function ndbClient(h, user, pass, ignoreSSL) {
   return axios.create({
     baseURL: `https://${h}`,
     timeout: TIMEOUT_MS,
@@ -81,7 +82,8 @@ function ndbClient(host, user, pass, ignoreSSL) {
 /** La collecte NDB, telle que le bundle la porte (`bundle.ndb`). */
 export async function collectNdb({ ndbHost, ndbUser, ndbPass }, ignoreSSL = true) {
   if (!ndbHost || !ndbUser || !ndbPass) throw new Error('Adresse, utilisateur et mot de passe de NDB requis');
-  const client = ndbClient(ndbHost, ndbUser, ndbPass, ignoreSSL);
+  const host = bareHost(ndbHost);
+  const client = ndbClient(host, ndbUser, ndbPass, ignoreSSL);
   // Un seul appel d'abord : un mauvais mot de passe ne doit pas verrouiller le compte.
   await checkAuth(client, `${API}/users/me`);
   const out = await gather(NDB_ENDPOINTS.map(([key, path, params, keep]) => ({
@@ -89,7 +91,7 @@ export async function collectNdb({ ndbHost, ndbUser, ndbPass }, ignoreSSL = true
     run: async () => ({ data: list((await client.get(`${API}${path}`, { params })).data).map(keep) }),
   })));
   if (!out.collectors.ok) throw new Error(`NDB ${failure(out)}`);
-  return { host: ndbHost, source: liveSource(ndbHost, out), data: scrub(out.data) };
+  return { host, source: liveSource(host, out), data: scrub(out.data) };
 }
 
 /** Étape NDB passée : pas de NDB à décrire, ses sections disent « Non configuré ». */

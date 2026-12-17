@@ -63,7 +63,7 @@ le Prism Central, et celle de NDB, lue sur l'appliance NDB que l'utilisateur ren
 - [x] Étape 4 — Interface : étape facultative « NDB » après le PE (URL, identifiants, test de connexion, Passer), en français et en anglais (M · standard → Sonnet)
 - [x] Étape 5 — Sections NDB dans le chapitre « Nutanix Database Service » : plateforme, profils, SLA et time machines, bases et serveurs (décochée) (M · standard → Sonnet)
 - [x] Étape 6 — Faux Prism étendu à Files, faux NDB ; tests du bundle, du document et de l'absence de secrets (S · standard → Sonnet)
-- [ ] 🧪 Tests — Rédiger et exécuter la procédure de test (avant-dernière étape, obligatoire)
+- [x] 🧪 Tests — Rédiger et exécuter la procédure de test (avant-dernière étape, obligatoire)
 - [ ] ✅ Validation — Vérifier les résultats des tests et clôturer (dernière étape, obligatoire)
 
 ## Décisions techniques
@@ -168,7 +168,7 @@ $BUN test tests/ndb.test.js tests/server.test.js tests/asbuilt.test.js 2>&1 | ta
 ```
 
 **Résultats attendus :**
-- T10 : `53 pass`, `0 fail`.
+- T10 : `58 pass`, `0 fail` (53 avant les corrections de la revue, puis 5 tests de non-régression).
 - T11 : `0 fail` : `pc.files` sans version ni FSVM, `pc.filesnet` « Non collecté — disponible avec les identifiants Prism Element », partages lus.
 - T12 : `0 fail` (toutes les assertions `not.toMatch` sur les secrets `k-…` et `secret` passent).
 
@@ -211,9 +211,20 @@ print('errors NDB', (b.get('ndb') or {}).get('source',{}).get('errors'))
 | 2026-12-17 | Étape 3 — T4 collecte NDB (vérificateur indépendant) | 4 pass, 0 fail | 4 pass, 27 assertions ; secrets `k-…` absents, un seul appel sur refus, endpoint isolé, étape passée | ✅ PASS |
 | 2026-12-17 | Étape 3 — T5 route `/api/ndb` | 0 fail | 6 pass, 70 assertions ; 403 sans jeton, collecte 200, refus 502/401, étape passée | ✅ PASS |
 | 2026-12-17 | Étape 3 — T6 suite complète | 51 pass, 0 fail | 51 pass, 774 assertions | ✅ PASS |
+| 2026-12-17 | Étapes 4 à 6 — suite complète (exécuteur) | 0 fail | 53 pass, 823 assertions | ✅ |
+| 2026-12-17 | 🧪 T10 suite complète (vérificateur indépendant) | 53 pass, 0 fail | 53 pass, 0 fail, 823 assertions | ✅ PASS |
+| 2026-12-17 | 🧪 T11 Files sans Prism Element | 0 fail | 1 test joué, 0 fail, 62 assertions | ✅ PASS |
+| 2026-12-17 | 🧪 T12 aucun secret (NDB, serveur, collecte) | 0 fail | 23 pass, 0 fail, 430 assertions | ✅ PASS |
+| 2026-12-17 | Revue adversariale du diff, axe secrets | aucune fuite | aucun constat | ✅ |
+| 2026-12-17 | Revue adversariale du diff, axe justesse | — | 5 constats confirmés, 1 réfuté (formes `vfilers` non tableau, traité quand même) | ❌ → corrigé |
+| 2026-12-17 | Corrections de la revue + 5 tests de non-régression | `pc.filesnet` « Non configuré » sans serveur ; pas de compte de partages s'ils n'ont pas été lus ; raison « non lus sur le PE » si le PE a répondu ; valeurs seules de `vfilers` tolérées ; adresse NDB nue ; périmètre « NDB » dans le rapport d'écarts | conformes ; suite 58 pass, 0 fail, 832 assertions | ✅ |
 
 ## Journal de session
 
 ### Session 2026-12-17
 - ✅ Fait : cadrage (Q1 à Q7), création de l'issue #24, du plan et de l'issue NKP #25.
-- 📋 Prochain : Phase 6 (risques d'implémentation), puis étape 1.
+- ✅ Fait : Phase 6 (livraison sur main, release après le lab, NDB après le PE, anciennes collectes « Non collecté »).
+- ✅ Fait : étape 1 — inventaire (workflow : chercheurs + vérificateurs) : Files v4.0 GA sans détail serveur, repli PE `vfilers` ; NDB v0.9 sans endpoint de version.
+- ✅ Fait : étapes 2 à 6, un commit par étape ; vérificateur indépendant PASS aux étapes 2, 3 et aux tests finaux.
+- ✅ Fait : revue adversariale du diff ; 5 corrections + tests de non-régression.
+- 📋 Prochain : ✅ Validation sur le lab (Files déployé, NDB réel) ; relever la forme réelle de `vfilers_v1` et des propriétés NDB ; puis release 0.5.0.
