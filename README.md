@@ -64,6 +64,10 @@ See the [Code signing policy](#code-signing-policy): current builds are not sign
 | Linux x64 | `ultimate-asbuilt-linux-x64` | |
 | Linux ARM64 | `ultimate-asbuilt-linux-arm64` | |
 
+**Managed workstation with an EDR?** Take the portable exe. The Windows app installer runs PowerShell
+and `reg.exe` to create its shortcuts and its uninstall entry, which EDRs commonly block; its one-click
+update runs PowerShell and a scheduled task. The portable exe installs nothing and runs no script.
+
 > [!NOTE]
 > Binaries are not signed.
 > **Windows**: SmartScreen warns on first launch → *More info* → *Run anyway*.
