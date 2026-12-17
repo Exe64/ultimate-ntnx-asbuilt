@@ -171,10 +171,12 @@ jobs:
           $bad = $ours | Where-Object { $_.Process -match '\\(powershell|pwsh|reg|schtasks|cmd|wscript|cscript)\.exe$' }
           if ($bad) { throw "blocked by EDRs: $($bad.Process -join ', ')" }
 
-          # 5. Uninstall leaves no files and no shortcuts.
+          # 5. Uninstall removes every installed file and the shortcuts. What the app wrote while
+          # running (WebView2 data) is not the installer's and may stay: listed, not failed on.
           $code = Msi "/x `"$msi`" /qn /l*v `"$PWD\msi-uninstall.log`""
           if ($code -ne 0) { throw "uninstall failed (exit $code)" }
-          if (Test-Path "$dir\bin") { throw "files left in $dir" }
+          foreach ($f in 'bin\launcher.exe', 'bin\bun.exe', 'Resources\main.js', 'Resources\app\bun\index.js') { if (Test-Path "$dir\$f") { throw "installed file left: $f" } }
+          if (Test-Path $dir) { Write-Host "left by the app at run time:"; Get-ChildItem $dir -Recurse -Force | Select-Object -First 40 | ForEach-Object { Write-Host "  $($_.FullName)" } }
           foreach ($l in $links) { if (Test-Path $l) { throw "shortcut left: $l" } }
       # Portable exe with our icon: --windows-icon only works when compiling on Windows, so this
       # build replaces the cross-compiled one the release job publishes.
