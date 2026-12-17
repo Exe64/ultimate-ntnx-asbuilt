@@ -17,6 +17,6 @@ test('the page links to files the release workflow publishes', () => {
   const build = readFileSync(new URL('../scripts/build.js', import.meta.url), 'utf8')
     + readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const files = [...page.matchAll(/releases\/latest\/download\/([\w.-]+)/g)].map(m => m[1]);
-  expect(new Set(files).size).toBe(6);
+  expect(new Set(files).size).toBe(7);
   for (const f of files) expect(build).toContain(f.replace(/\.exe$|-Setup\.zip$/, '').replace('ultimate-asbuilt-', ''));
 });

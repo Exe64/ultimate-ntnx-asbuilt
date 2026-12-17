@@ -57,16 +57,18 @@ See the [Code signing policy](#code-signing-policy): current builds are not sign
 
 | Platform | File | Notes |
 |---|---|---|
-| Windows 11 (app) | `ultimate-asbuilt-windows-x64-Setup.zip` | Own window, no console or browser |
+| Windows 11 (installer) | `ultimate-asbuilt-windows-x64.msi` | Own window; installs for the current user, no admin rights |
+| Windows 11 (Setup) | `ultimate-asbuilt-windows-x64-Setup.zip` | Own window, updates itself in one click; some EDRs block it |
 | Windows (portable) | `ultimate-asbuilt-windows-x64.exe` | No install; a console stays open, closing it stops the tool |
 | macOS Apple Silicon | `ultimate-asbuilt-macos-arm64` | |
 | macOS Intel | `ultimate-asbuilt-macos-intel` | |
 | Linux x64 | `ultimate-asbuilt-linux-x64` | |
 | Linux ARM64 | `ultimate-asbuilt-linux-arm64` | |
 
-**Managed workstation with an EDR?** Take the portable exe. The Windows app installer runs PowerShell
-and `reg.exe` to create its shortcuts and its uninstall entry, which EDRs commonly block; its one-click
-update runs PowerShell and a scheduled task. The portable exe installs nothing and runs no script.
+**Managed workstation with an EDR?** Take the `.msi` or the portable exe. The Setup runs PowerShell
+and `reg.exe` to create its shortcuts and its uninstall entry, which EDRs commonly block, and its
+one-click update runs PowerShell and a scheduled task. The `.msi` is installed by Windows Installer
+alone, and the portable exe installs nothing; neither runs a script.
 
 > [!NOTE]
 > Binaries are not signed.
@@ -79,7 +81,10 @@ update runs PowerShell and a scheduled task. The portable exe installs nothing a
 
 ## Uninstall
 
-- **Windows app**: close it, then run `uninstall.exe` from
+- **Windows installer (`.msi`)**: *Settings* → *Apps* → *Ultimate As-Built Generator* → *Uninstall*.
+  The app's log, `%LOCALAPPDATA%\Programs\Ultimate As-Built Generator\bin\app.log`, stays behind
+  and can be deleted by hand.
+- **Windows Setup**: close it, then run `uninstall.exe` from
   `%LOCALAPPDATA%\fr.juliendumur.ultimate-asbuilt\stable\`. The update log,
   `%TEMP%\ultimate-asbuilt-update.log`, can be deleted by hand.
 - **Portable executables**: nothing is installed; delete the file.
@@ -121,10 +126,12 @@ There is no telemetry and no analytics.
 At launch, the tool checks once whether a newer stable release is out, and says so in a band at
 the top of the page:
 
-- **Windows app**: *Update* downloads the new version, then restarts on it. It is greyed out while
+- **Windows Setup**: *Update* downloads the new version, then restarts on it. It is greyed out while
   a collection or a generation is running. The collection on screen and its inputs are saved
   before the restart and come back at the next launch (never any password); the saved file is
   deleted as soon as it is read.
+- **Windows installer (`.msi`)**: *Download* fetches the new `.msi`; run it, it replaces the
+  installed version.
 - **Portable executables**: *Download* fetches the new executable for your system from the
   release; replace the old file with it.
 
