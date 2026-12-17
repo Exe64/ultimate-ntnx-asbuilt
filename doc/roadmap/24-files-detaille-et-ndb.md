@@ -62,7 +62,7 @@ le Prism Central, et celle de NDB, lue sur l'appliance NDB que l'utilisateur ren
 - [x] Étape 3 — NDB côté serveur : client REST (auth basique, certificat auto-signé accepté comme pour le PC, délai et erreurs isolées par appel), collecteurs, aucun secret dans le bundle ni dans l'export (M · reasoning → Opus)
 - [x] Étape 4 — Interface : étape facultative « NDB » après le PE (URL, identifiants, test de connexion, Passer), en français et en anglais (M · standard → Sonnet)
 - [x] Étape 5 — Sections NDB dans le chapitre « Nutanix Database Service » : plateforme, profils, SLA et time machines, bases et serveurs (décochée) (M · standard → Sonnet)
-- [ ] Étape 6 — Faux Prism étendu à Files, faux NDB ; tests du bundle, du document et de l'absence de secrets (S · standard → Sonnet)
+- [x] Étape 6 — Faux Prism étendu à Files, faux NDB ; tests du bundle, du document et de l'absence de secrets (S · standard → Sonnet)
 - [ ] 🧪 Tests — Rédiger et exécuter la procédure de test (avant-dernière étape, obligatoire)
 - [ ] ✅ Validation — Vérifier les résultats des tests et clôturer (dernière étape, obligatoire)
 
@@ -153,6 +153,53 @@ $BUN test tests/site.test.js 2>&1 | tail -4
 **Résultats attendus :**
 - T8 : `6 pass`, `0 fail` : six sections NDB par défaut (bases et serveurs décochés) remplies ; journal de collecte avec la cible NDB ; .docx anglais avec « Nutanix Database Service » ; étape passée → « Non configuré » ; collecte d'avant le plan → « Non collecté ».
 - T9 : `0 fail` (chapitre NDB et sections Files listés en français et en anglais, sections facultatives marquées).
+
+**🧪 Tests finaux (non-régression, ensemble du plan) :**
+
+```bash
+echo "=== T10 Full Suite ==="
+$BUN test 2>&1 | tail -4
+
+echo "=== T11 Files Without Prism Element ==="
+$BUN test tests/asbuilt.test.js -t "PC seul" 2>&1 | tail -4
+
+echo "=== T12 No Credential In Any Committed Fixture Output ==="
+$BUN test tests/ndb.test.js tests/server.test.js tests/asbuilt.test.js 2>&1 | tail -4
+```
+
+**Résultats attendus :**
+- T10 : `53 pass`, `0 fail`.
+- T11 : `0 fail` : `pc.files` sans version ni FSVM, `pc.filesnet` « Non collecté — disponible avec les identifiants Prism Element », partages lus.
+- T12 : `0 fail` (toutes les assertions `not.toMatch` sur les secrets `k-…` et `secret` passent).
+
+### Validation réelle sur le lab (à jouer par Julien)
+
+```bash
+echo "=== Start The App With A Raw Dump ==="
+cd /srv/dev/ultimate-ntnx-asbuilt
+DUMP=/tmp/collecte-lab-24.json ASBUILT_TIMEOUT_S=120 npm start
+```
+
+Dans l'application : PC, puis PE du cluster qui héberge Files, puis NDB (adresse de l'appliance, compte admin NDB), puis génération avec toutes les sections cochées.
+
+```bash
+echo "=== Check Raw Shapes In The Dump ==="
+python3 -c "
+import json; b=json.load(open('/tmp/collecte-lab-24.json'))
+pc=b['pc']['data']
+for k in ['v4_file_servers','v4_files_mount_targets','v4_files_snapshot_schedules','v4_files_quota_policies','v4_files_replication_policies']: print(k, json.dumps(pc.get(k))[:600])
+for c in b['clusters']: print('vfilers_v1', c['name'], json.dumps(c['data'].get('vfilers_v1'))[:1500])
+n=(b.get('ndb') or {}).get('data',{})
+for k,v in n.items(): print(k, json.dumps(v)[:600])
+print('errors PC', [e['key'] for e in b['pc']['source']['errors']])
+print('errors NDB', (b.get('ndb') or {}).get('source',{}).get('errors'))
+"
+```
+
+**Résultats attendus :**
+- Aucune erreur sur `v4_files_*` (ou `v4_files_replication_policies` vide si aucune réplication) ; `vfilers_v1` lu sur le PE hôte : **relever ses vrais champs** (version, FSVM, vCPU, mémoire, réseaux, DNS, NTP, AD) pour corriger les alias de `fileServers()` et resserrer `dropCredentials` en `pick`.
+- NDB : aucune erreur ; noms de propriétés réels des profils (CPUS, CORE_PER_CPU, MEMORY_SIZE, VLAN_NAME), `version` des bases, `schedule` des time machines rempli ou non avec `detailed=false`.
+- Document : chapitre « Nutanix Database Service » et sections Files remplies ; aucun mot de passe dans le dump (`grep -i pass /tmp/collecte-lab-24.json` ne renvoie que des drapeaux booléens).
 
 ### Résultats joués et vérifiés
 

@@ -204,6 +204,10 @@ test('PC seul : le document se passe du Prism Element', async () => {
     expect(kv('pc.alerts')).toMatchObject({ 'Alertes par e-mail': 'Oui', Destinataires: 'ops@gondor.local', 'Copie au support Nutanix': 'nos-alerts@nutanix.com' });
     expect(cells('pc.recoveryplans')).toEqual([['RP-Gondor', 'Gondor', 'Prism Central distant', null]]);
     expect(cells('sec.directories')).toContainEqual(['adfs', 'SAML', null, 'https://adfs.gondor.local/metadata', null]);
+    // Files sans PE (plan #24) : le PC donne serveurs et partages ; version, FSVM, réseau et AD attendent le PE.
+    expect(cells('pc.files')).toEqual([['files01', null, null, null, null, null, 2]]);
+    expect(get('pc.filesnet').emptyText).toBe('Non collecté — disponible avec les identifiants Prism Element');
+    expect(cells('pc.filesshares').length).toBe(2);
 
     const view = normalizeCluster(bundle.clusters[0]);
     expect(view.nccVersion).toBe('5.1.0');
