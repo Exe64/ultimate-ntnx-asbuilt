@@ -34,6 +34,7 @@ illustrated with diagrams drawn from the actual configuration.
 - **Multi-cluster**: every cluster registered on Prism Central is detected and documented.
 - **Prism Central is enough**: the v4 APIs cover the document; Prism Element credentials are an optional add-on.
 - **What the install decided**: uplink bonds and LACP, network segmentation, VM placement and startup rules, blocks, storage resiliency, Prism Central backup, LCM settings and access rights.
+- **Nutanix Files and NDB**: file servers, shares, snapshots, replication and quotas from Prism Central; Nutanix Database Service clusters, networks, profiles, SLAs, time machines and databases from the NDB appliance (optional).
 - **Optional context sections**: storage and alert policies, STIG compliance, Flow Virtual Networking, catalog, iSCSI clients, Witness, remote support, unprotected VMs.
 - **Automatic diagrams**: virtual network, physical cabling (from LLDP/CDP) and more, drawn from the collected data.
 - **Your branding**: layout driven by an editable Word template.
@@ -99,8 +100,8 @@ This program will not transfer any information to other networked systems unless
 requested by the user or the person installing or operating it, with one exception, the update
 check below.
 
-- **Prism**: it connects to the Prism Central and Prism Element addresses of the environment you
-  ask it to document, with the credentials you enter, which are never stored.
+- **Prism and NDB**: it connects to the Prism Central, Prism Element and NDB addresses of the
+  environment you ask it to document, with the credentials you enter, which are never stored.
 - **Update check**: at launch, it asks GitHub whether a newer release exists, and the Windows app
   downloads it from GitHub when you click *Update*. No collected data is sent; GitHub sees the
   request as any web request (IP address, user agent), under the
@@ -136,8 +137,11 @@ the check off (see [Advanced settings](#advanced-settings)).
 2. **Connect to Prism Central**: address and account (read-only is enough), then *Detect clusters*.
 3. **Prism Element add-ons (optional)**: Prism Central credentials are enough for the document.
    Prism Element credentials only add high availability, storage pool names and ILM thresholds, and
-   legacy protection domains; enter them per cluster and *Collect*, or *Skip*.
-4. **Complete** what Prism cannot know (customer, site, switches), then *Generate .docx*.
+   legacy protection domains, plus the Nutanix Files server details (version, FSVMs, networks, DNS, AD);
+   enter them per cluster and *Collect*, or *Skip*.
+4. **NDB (optional)**: the address and an account of a Nutanix Database Service appliance add its
+   chapter to the document; *Collect NDB*, or *Skip*.
+5. **Complete** what Prism cannot know (customer, site, switches), then *Generate .docx*.
 
 ## Compare two collections
 

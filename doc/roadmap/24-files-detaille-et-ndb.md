@@ -61,7 +61,7 @@ le Prism Central, et celle de NDB, lue sur l'appliance NDB que l'utilisateur ren
 - [x] Étape 2 — Files : collecteurs PC, dont les appels par serveur de fichiers pour ses sous-ressources ; sections « Serveur de fichiers », « Partages », « Protection » et « Quotas » (décochée), qui remplacent `pc.files` (M · standard → Sonnet)
 - [x] Étape 3 — NDB côté serveur : client REST (auth basique, certificat auto-signé accepté comme pour le PC, délai et erreurs isolées par appel), collecteurs, aucun secret dans le bundle ni dans l'export (M · reasoning → Opus)
 - [x] Étape 4 — Interface : étape facultative « NDB » après le PE (URL, identifiants, test de connexion, Passer), en français et en anglais (M · standard → Sonnet)
-- [ ] Étape 5 — Sections NDB dans le chapitre « Nutanix Database Service » : plateforme, profils, SLA et time machines, bases et serveurs (décochée) (M · standard → Sonnet)
+- [x] Étape 5 — Sections NDB dans le chapitre « Nutanix Database Service » : plateforme, profils, SLA et time machines, bases et serveurs (décochée) (M · standard → Sonnet)
 - [ ] Étape 6 — Faux Prism étendu à Files, faux NDB ; tests du bundle, du document et de l'absence de secrets (S · standard → Sonnet)
 - [ ] 🧪 Tests — Rédiger et exécuter la procédure de test (avant-dernière étape, obligatoire)
 - [ ] ✅ Validation — Vérifier les résultats des tests et clôturer (dernière étape, obligatoire)
@@ -139,6 +139,20 @@ grep -c 'id="ndb"\|id="ndbForm"\|id="ndbSkip"' web/index.html
 
 **Résultats attendus :**
 - T7 : `0 fail` (chaque texte de la page traduit, dont l'étape NDB ; messages « étape NDB passée » et « NDB injoignable » traduits ; le script de la page se construit) ; `3`.
+
+**Étape 5 — Sections NDB :**
+
+```bash
+echo "=== T8 NDB Chapter In The Document ==="
+$BUN test tests/ndb.test.js 2>&1 | tail -4
+
+echo "=== T9 Showcase Page Lists Every Section ==="
+$BUN test tests/site.test.js 2>&1 | tail -4
+```
+
+**Résultats attendus :**
+- T8 : `6 pass`, `0 fail` : six sections NDB par défaut (bases et serveurs décochés) remplies ; journal de collecte avec la cible NDB ; .docx anglais avec « Nutanix Database Service » ; étape passée → « Non configuré » ; collecte d'avant le plan → « Non collecté ».
+- T9 : `0 fail` (chapitre NDB et sections Files listés en français et en anglais, sections facultatives marquées).
 
 ### Résultats joués et vérifiés
 

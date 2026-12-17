@@ -27,6 +27,7 @@ export const CHAPTERS = [
   { id: 'intro', scope: 'pc',      title: { fr: 'Présentation', en: 'Introduction' } },
   { id: 'pc',    scope: 'pc',      title: { fr: 'Prism Central', en: 'Prism Central' } },
   { id: 'sec',   scope: 'pc',      title: { fr: 'Sécurité et accès', en: 'Security and Access' } },
+  { id: 'ndb',   scope: 'pc',      title: { fr: 'Nutanix Database Service', en: 'Nutanix Database Service' } },
   { id: 'env',   scope: 'cluster', title: { fr: "Construction de l'environnement", en: 'Environment Build' } },
   { id: 'host',  scope: 'cluster', title: { fr: 'Conception des hôtes', en: 'Hypervisor Host Design' } },
   { id: 'cfg',   scope: 'cluster', title: { fr: 'Configuration Nutanix', en: 'Nutanix Configuration' } },
@@ -1893,6 +1894,193 @@ const ANNEX_SECTIONS = [
   },
 ];
 
-export const SECTIONS = [...INTRO_SECTIONS, ...PC_SECTIONS, ...SEC_SECTIONS, ...ENV_SECTIONS, ...HOST_SECTIONS, ...CFG_SECTIONS, ...ANNEX_SECTIONS];
+
+// ─── Chapitre Nutanix Database Service (plan #24) ─────────────────────────────
+// Lu sur l'appliance NDB (`ctx.ndb`), une source à part : étape passée, ses sections disent
+// « Non configuré » ; collecte d'avant le plan, « Non collecté ».
+
+const NDB_ENGINES = {
+  postgres_database: 'PostgreSQL', sqlserver_database: 'SQL Server', oracle_database: 'Oracle', mysql_database: 'MySQL',
+  mariadb_database: 'MariaDB', mongodb_database: 'MongoDB', saphana_database: 'SAP HANA', Generic: null,
+};
+const ndbEngine = (v) => (v == null ? null : (v in NDB_ENGINES ? NDB_ENGINES[v] : v));
+const ndbCluster = (ctx, id) => (id ? ctx.ndb.list('ndb_clusters').find(c => c.id === id)?.name || id : null);
+const hhmm = (t) => (t?.hours == null ? null : `${String(t.hours).padStart(2, '0')}:${String(t.minutes ?? 0).padStart(2, '0')}`);
+
+/** Ce qu'un profil dit en une cellule : la version (logiciel), la taille (compute), le VLAN (réseau). */
+function profileDetail(ctx, p) {
+  const fr = ctx.lang !== 'en';
+  const props = p.properties || {};
+  if (p.type === 'Software') return p.dbVersion || null;
+  if (p.type === 'Compute' && props.CPUS) {
+    return `${props.CPUS} vCPU × ${props.CORE_PER_CPU || 1} ${fr ? 'cœur(s)' : 'core(s)'}${props.MEMORY_SIZE ? `, ${ctx.f.gb(Number(props.MEMORY_SIZE))}` : ''}`;
+  }
+  if (p.type === 'Network') return Object.entries(props).filter(([k]) => k.startsWith('VLAN_NAME')).map(([, v]) => v).join(', ') || null;
+  return null;
+}
+
+const NDB_SECTIONS = [
+  {
+    id: 'ndb.info', chapter: 'ndb', kind: 'kv',
+    title: { fr: 'Informations NDB', en: 'NDB Information' },
+    keys: ['ndb_clusters', 'ndb_databases', 'ndb_db_servers'],
+    build: (ctx) => {
+      if (!ctx.ndb.host) return null;
+      const servers = ctx.ndb.list('ndb_db_servers');
+      // Pas d'endpoint de version dans l'API v0.9 : la version des agents NDB des serveurs de bases en tient lieu.
+      const versions = [...new Set(servers.map(x => x.eraVersion).filter(Boolean))].sort();
+      return {
+        rows: [
+          ctx.kv({ fr: 'Adresse', en: 'Address' }, ctx.ndb.host, null),
+          ctx.kv({ fr: 'Version (agents des serveurs de bases)', en: 'Version (database server agents)' }, versions.join(', ') || null, null),
+          ctx.kv({ fr: 'Clusters Nutanix', en: 'Nutanix Clusters' }, ctx.ndb.list('ndb_clusters').length, null),
+          ctx.kv({ fr: 'Bases de données', en: 'Databases' }, ctx.ndb.list('ndb_databases').length, null),
+          ctx.kv({ fr: 'Serveurs de bases', en: 'Database Servers' }, servers.length, null),
+        ],
+      };
+    },
+  },
+  {
+    id: 'ndb.clusters', chapter: 'ndb', kind: 'table',
+    title: { fr: 'Clusters NDB', en: 'NDB Clusters' },
+    keys: ['ndb_clusters'],
+    build: (ctx) => {
+      const list = ctx.ndb.list('ndb_clusters');
+      if (!list.length) return null;
+      return {
+        columns: [
+          { fr: 'Cluster', en: 'Cluster' }, { fr: 'Adresse', en: 'Address' }, { fr: 'Version AOS', en: 'AOS Version' },
+          { fr: 'Hyperviseur', en: 'Hypervisor' }, { fr: 'État', en: 'State' },
+        ],
+        rows: list.map(c => ctx.row([
+          c.name, [...(c.ipAddresses || []), ...(c.fqdns || [])].join(', '), c.version,
+          [c.hypervisorType, c.hypervisorVersion].filter(Boolean).join(' '), c.status,
+        ], 'api')),
+      };
+    },
+  },
+  {
+    id: 'ndb.networks', chapter: 'ndb', kind: 'table',
+    title: { fr: 'Réseaux NDB', en: 'NDB Networks' },
+    keys: ['ndb_networks'],
+    build: (ctx) => {
+      const list = ctx.ndb.list('ndb_networks');
+      if (!list.length) return null;
+      return {
+        columns: [
+          { fr: 'Réseau', en: 'Network' }, { fr: 'Cluster', en: 'Cluster' }, { fr: 'Type', en: 'Type' },
+          { fr: 'IP gérées par NDB', en: 'NDB-managed IPs' }, { fr: 'Passerelle', en: 'Gateway' }, { fr: 'Masque', en: 'Netmask' },
+          { fr: 'DNS', en: 'DNS' }, { fr: "Pools d'adresses", en: 'Address Pools' },
+        ],
+        rows: list.map(n => ctx.row([
+          n.name, ndbCluster(ctx, n.clusterId), n.type, ctx.f.bool(n.managed), n.gateway, n.subnetMask,
+          (n.dns || []).join(', ') || null, (n.ipPools || []).map(p => `${p.startIP} – ${p.endIP}`).join(', ') || null,
+        ], 'api')),
+      };
+    },
+  },
+  {
+    id: 'ndb.profiles', chapter: 'ndb', kind: 'table',
+    title: { fr: 'Profils NDB', en: 'NDB Profiles' },
+    keys: ['ndb_profiles'],
+    build: (ctx) => {
+      const list = ctx.ndb.list('ndb_profiles');
+      if (!list.length) return null;
+      return {
+        columns: [
+          { fr: 'Profil', en: 'Profile' }, { fr: 'Type', en: 'Type' }, { fr: 'Moteur', en: 'Engine' },
+          { fr: 'Détail', en: 'Details' }, { fr: 'Fourni par NDB', en: 'Built-in' },
+        ],
+        rows: list.map(p => ctx.row([p.name, p.type, ndbEngine(p.engineType), profileDetail(ctx, p), ctx.f.bool(p.systemProfile)], 'api')),
+      };
+    },
+  },
+  {
+    id: 'ndb.slas', chapter: 'ndb', kind: 'table',
+    title: { fr: 'SLA NDB', en: 'NDB SLAs' },
+    keys: ['ndb_slas'],
+    build: (ctx) => {
+      const list = ctx.ndb.list('ndb_slas');
+      if (!list.length) return null;
+      return {
+        columns: [
+          { fr: 'SLA', en: 'SLA' }, { fr: 'Continue (jours)', en: 'Continuous (days)' }, { fr: 'Quotidienne (jours)', en: 'Daily (days)' },
+          { fr: 'Hebdomadaire (semaines)', en: 'Weekly (weeks)' }, { fr: 'Mensuelle (mois)', en: 'Monthly (months)' },
+          { fr: 'Trimestrielle', en: 'Quarterly' }, { fr: 'Annuelle', en: 'Yearly' },
+        ],
+        rows: list.map(x => ctx.row([x.name, x.continuousRetention, x.dailyRetention, x.weeklyRetention, x.monthlyRetention,
+          x.quarterlyRetention, x.yearlyRetention], 'api')),
+      };
+    },
+  },
+  {
+    id: 'ndb.timemachines', chapter: 'ndb', kind: 'table',
+    title: { fr: 'Time machines NDB', en: 'NDB Time Machines' },
+    keys: ['ndb_time_machines'],
+    build: (ctx) => {
+      const list = ctx.ndb.list('ndb_time_machines');
+      if (!list.length) return null;
+      const slas = new Map(ctx.ndb.list('ndb_slas').map(x => [x.id, x.name]));
+      const dbs = new Map(ctx.ndb.list('ndb_databases').map(d => [d.id, d.name]));
+      const fr = ctx.lang !== 'en';
+      return {
+        columns: [
+          { fr: 'Time machine', en: 'Time Machine' }, { fr: 'Base', en: 'Database' }, { fr: 'SLA', en: 'SLA' },
+          { fr: 'Snapshot quotidien', en: 'Daily Snapshot' }, { fr: 'Sauvegarde des logs', en: 'Log Backup' }, { fr: 'État', en: 'State' },
+        ],
+        rows: list.map(t => ctx.row([
+          t.name, dbs.get(t.databaseId) || null, t.slaName || slas.get(t.slaId) || null, hhmm(t.schedule?.snapshotTimeOfDay),
+          t.schedule?.logBackupInterval != null ? `${fr ? 'toutes les' : 'every'} ${t.schedule.logBackupInterval} min` : null, t.status,
+        ], 'api')),
+      };
+    },
+  },
+  {
+    id: 'ndb.databases', chapter: 'ndb', kind: 'table', defaultEnabled: false,
+    title: { fr: 'Bases de données NDB', en: 'NDB Databases' },
+    keys: ['ndb_databases'],
+    build: (ctx) => {
+      const list = ctx.ndb.list('ndb_databases');
+      if (!list.length) return null;
+      const servers = new Map(ctx.ndb.list('ndb_db_servers').map(x => [x.id, x]));
+      return {
+        columns: [
+          { fr: 'Base', en: 'Database' }, { fr: 'Moteur', en: 'Engine' }, { fr: 'Version', en: 'Version' },
+          { fr: 'Serveurs', en: 'Servers' }, { fr: 'Cluster', en: 'Cluster' }, { fr: 'Haute disponibilité', en: 'High Availability' },
+          { fr: 'État', en: 'State' },
+        ],
+        rows: list.map(d => {
+          const hosts = (d.dbserverIds || []).map(id => servers.get(id)).filter(Boolean);
+          return ctx.row([
+            d.databaseName && d.databaseName !== d.name ? `${d.name} (${d.databaseName})` : d.name, ndbEngine(d.type), d.version,
+            hosts.map(h => h.name).join(', ') || null, [...new Set(hosts.map(h => ndbCluster(ctx, h.nxClusterId)))].join(', ') || null,
+            ctx.f.bool(d.clustered), d.status,
+          ], 'api');
+        }),
+      };
+    },
+  },
+  {
+    id: 'ndb.dbservers', chapter: 'ndb', kind: 'table', defaultEnabled: false,
+    title: { fr: 'Serveurs de bases NDB', en: 'NDB Database Servers' },
+    keys: ['ndb_db_servers'],
+    build: (ctx) => {
+      const list = ctx.ndb.list('ndb_db_servers');
+      if (!list.length) return null;
+      return {
+        columns: [
+          { fr: 'Serveur', en: 'Server' }, { fr: 'Adresse IP', en: 'IP Address' }, { fr: 'Moteur', en: 'Engine' },
+          { fr: 'Version', en: 'Version' }, { fr: 'Système', en: 'OS' }, { fr: 'Cluster', en: 'Cluster' }, { fr: 'État', en: 'State' },
+        ],
+        rows: list.map(x => ctx.row([
+          x.name, (x.ipAddresses || []).join(', ') || null, ndbEngine(x.databaseType), x.engineVersion, x.os,
+          ndbCluster(ctx, x.nxClusterId), x.status,
+        ], 'api')),
+      };
+    },
+  },
+];
+
+export const SECTIONS = [...INTRO_SECTIONS, ...PC_SECTIONS, ...SEC_SECTIONS, ...NDB_SECTIONS, ...ENV_SECTIONS, ...HOST_SECTIONS, ...CFG_SECTIONS, ...ANNEX_SECTIONS];
 
 export const DEFAULT_ENABLED = SECTIONS.filter(s => s.defaultEnabled !== false).map(s => s.id);

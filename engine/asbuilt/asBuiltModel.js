@@ -189,6 +189,8 @@ export function buildAsBuiltModel({
   }));
 
   const pcData = bundle.pc?.data || {};
+  // NDB (plan #24) : source à part, hors Prism ; son chapitre la lit seule.
+  const ndbData = bundle.ndb?.data || {};
   const pcEntity = asList(pcData.v4_clusters).find(c => {
     const fns = c.config?.clusterFunction || c.config?.clusterFunctions || [];
     return (Array.isArray(fns) ? fns : [fns]).some(x => String(x).toUpperCase().includes('PRISM_CENTRAL'));
@@ -205,6 +207,7 @@ export function buildAsBuiltModel({
 
   logSource(bundle.pc?.host || 'Prism Central', bundle.pc?.source);
   clusters.forEach(c => logSource(c.view.name || '—', c.entry.source));
+  if (bundle.ndb) logSource(bundle.ndb.host || 'NDB', bundle.ndb.source);
 
   // ─── Contexte offert aux sections ───────────────────────────────────────────
   const baseCtx = (current) => {
@@ -230,6 +233,7 @@ export function buildAsBuiltModel({
         one: (key) => pcData[key],
         list: (key) => asList(pcData[key]),
       },
+      ndb: { host: bundle.ndb?.host || null, list: (key) => asList(ndbData[key]) },
       allClusters: clusters.map(c => ({ ...c.view, plan: c.plan })),
       // Une clé lue cluster par cluster (Prism Element), à plat pour une section de niveau document :
       // chaque entrée porte le nom de son cluster (`_cluster`).
@@ -331,10 +335,9 @@ export function buildAsBuiltModel({
 
   const pcChapters = CHAPTERS.filter(c => c.scope === 'pc').map(c => c.id);
   for (const s of catalog.filter(s => pcChapters.includes(s.chapter) && isOn(s))) {
-    emit(s, pcCtx(s.title), {
-      scope: 'pc', source: bundle.pc?.source?.kind || 'absent',
-      sources: [bundle.pc?.source], data: pcData,
-    });
+    emit(s, pcCtx(s.title), s.chapter === 'ndb'
+      ? { scope: 'pc', source: bundle.ndb?.source?.kind || 'absent', sources: [bundle.ndb?.source], data: ndbData }
+      : { scope: 'pc', source: bundle.pc?.source?.kind || 'absent', sources: [bundle.pc?.source], data: pcData });
   }
 
   const clusterChapters = CHAPTERS.filter(c => c.scope === 'cluster').map(c => c.id);
