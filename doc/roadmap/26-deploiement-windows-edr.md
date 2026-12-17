@@ -53,10 +53,10 @@ protégé sans qu'aucun de ces processus ne soit lancé.
 - [x] Étape 2 — Lien du bandeau de mise à jour direct vers `releases/latest/download/<fichier>` selon la version, tests compris (`server/update.js`) (S · standard → Sonnet)
 
 *Lot 2 — MSI*
-- [ ] Étape 3 — Variante « MSI » de l'app de bureau, détectée à l'exécution : hors du dossier géré par Electrobun (`Updater.appDataFolder()` lève), `desktop/main.js` passe sur le lien seul (`checkGithub`, sans `Updater.download`/`apply`) ; même paquet pour le Setup et le MSI (S · standard → Sonnet)
-- [ ] Étape 4 — Source WiX `installer/app.wxs` : par utilisateur, `%LocalAppData%\Programs\Ultimate As-Built Generator\`, fichiers de l'app sans `Resources\uninstall`, `bspatch.exe`, `zig-zstd.exe` ; raccourcis menu Démarrer et Bureau (KeyPath HKCU, ICE38) ; icône et entrée « Applications installées » ; MajorUpgrade avec `Package Id` stable ; refus si la clé Uninstall du Setup existe (RegistrySearch + condition) (L · reasoning → Opus)
-- [ ] Étape 5 — CI Windows : WiX 7.0.1 via `dotnet tool`, `-acceptEula wix7`, version `x.y.z` ; test automatique (installation silencieuse, journal `/l*v`, démarrage, la page répond, désinstallation) avec garde-fou : audit de création de processus (`auditpol`, événement 4688), échec si `powershell.exe`, `reg.exe`, `schtasks.exe` ou un `cmd.exe` lancé par l'app apparaît ; publication du MSI dans la release (M · standard → Sonnet)
-- [ ] Étape 6 — Site et README basculés sur le MSI : bouton principal Windows, désinstallation, mention EDR (S · standard → Sonnet)
+- [x] Étape 3 — Variante « MSI » de l'app de bureau, détectée à l'exécution : hors du dossier géré par Electrobun (`Updater.appDataFolder()` lève), `desktop/main.js` passe sur le lien seul (`checkGithub`, sans `Updater.download`/`apply`) ; même paquet pour le Setup et le MSI (S · standard → Sonnet)
+- [x] Étape 4 — Source WiX `installer/app.wxs` : par utilisateur, `%LocalAppData%\Programs\Ultimate As-Built Generator\`, fichiers de l'app sans `Resources\uninstall`, `bspatch.exe`, `zig-zstd.exe` ; raccourcis menu Démarrer et Bureau (KeyPath HKCU, ICE38) ; icône et entrée « Applications installées » ; MajorUpgrade avec `Package Id` stable ; refus si la clé Uninstall du Setup existe (RegistrySearch + condition) (L · reasoning → Opus)
+- [x] Étape 5 — CI Windows : WiX 7.0.1 via `dotnet tool`, `-acceptEula wix7`, version `x.y.z` ; test automatique (installation silencieuse, journal `/l*v`, démarrage, la page répond, désinstallation) avec garde-fou : audit de création de processus (`auditpol`, événement 4688), échec si `powershell.exe`, `reg.exe`, `schtasks.exe` ou un `cmd.exe` lancé par l'app apparaît ; publication du MSI dans la release (M · standard → Sonnet)
+- [x] Étape 6 — Site et README basculés sur le MSI : bouton principal Windows, désinstallation, mention EDR (S · standard → Sonnet)
 - [ ] 🧪 Tests — Lot 1 : tests automatiques et contrôle des liens. Lot 2 : test manuel sur le VDI protégé (journal `msiexec /l*v`, capture de l'arbre de processus EDR, génération d'un document)
 - [ ] ✅ Validation — Vérifier les résultats des tests et clôturer
 
@@ -84,7 +84,9 @@ protégé sans qu'aucun de ces processus ne soit lancé.
 
 ```bash
 cd /srv/dev/ultimate-ntnx-asbuilt
-# Lot 2 (VDI) : à compléter à l'étape 🧪 Tests
+# Lot 2 (VDI) : MSI = artefact ultimate-asbuilt-windows-x64-msi du dernier workflow_dispatch vert,
+# ou asset de la release qui le publie. Poste : VDI protégé par l'EDR (ex. emfrbslvdi99010),
+# sans installation Setup (sinon : Paramètres > Applications > désinstaller d'abord).
 ```
 
 ### Procédure de test
@@ -101,6 +103,22 @@ curl -sI -o /dev/null -w "%{http_code}\n" -L https://github.com/Exe64/ultimate-n
 grep -rn "Voir la release" web server          # aucune sortie
 ```
 
+Lot 2 (étapes 3-5, automatique dans la CI, étape « Smoke test MSI ») : blocage si `uninstall.exe` du Setup existe (1603),
+installation `/qn`, raccourcis, démarrage, page 200, « not a Setup install », audit 4688 sans
+powershell/reg/schtasks/cmd, désinstallation sans fichier installé restant.
+
+Lot 2, VDI (manuel, PowerShell de l'utilisateur, sans droits admin) :
+
+```powershell
+msiexec /i "$env:USERPROFILE\Downloads\ultimate-asbuilt-windows-x64.msi" /l*v "$env:TEMP\uab-install.log"
+# Démarrer depuis le menu Démarrer, collecter un Prism Central, générer un as-built.
+# Capturer l'arbre de processus dans la console EDR : msiexec.exe, puis launcher.exe -> bun.exe -> msedgewebview2.exe.
+msiexec /x "$env:USERPROFILE\Downloads\ultimate-asbuilt-windows-x64.msi" /l*v "$env:TEMP\uab-uninstall.log"
+```
+
+**Résultats attendus (VDI) :** aucune alerte ni blocage EDR ; ni `powershell.exe`, ni `reg.exe`, ni
+`schtasks.exe`, ni `cmd.exe` dans l'arbre ; le document est généré dans Téléchargements.
+
 **Résultats attendus :** installation sur le VDI protégé sans blocage ; arbre de processus limité à
 `msiexec.exe` puis `launcher.exe` → `bun.exe`, sans `powershell.exe`, `reg.exe` ni `schtasks.exe` ;
 un document généré.
@@ -113,11 +131,18 @@ un document généré.
 | 2026-12-17 | Lot 1, itération 1 — YAML ci.yml | yaml ok | ScannerError 43:230 (« EDR: » dans un scalaire) | ❌ corrigé (« EDR? ») |
 | 2026-12-17 | Lot 1, itération 1 — tests update, mentions EDR, liens site, lien direct v0.4.5 (200), i18n, périmètre git | conformes | conformes | ✅ |
 | 2026-12-17 | Lot 1, itération 2 — les 8 contrôles (vérificateur indépendant) | 61 pass, yaml ok, liens 200 | 61 pass, yaml ok 3, liens 200, périmètre conforme | ✅ PASS |
+| 2026-12-17 | Lot 2, relecture adversariale (3 relecteurs + vérificateurs) | aucun défaut bloquant | 2 défauts confirmés : `-sice` inconnu de `wix build`, `<Files>` ignorant le `-b` anonyme | ❌ corrigés (`!(bindpath.app)`, `-sice` retiré) |
+| 2026-12-17 | Lot 2, CI 50122872314 — MSI : blocage si Setup présent | exit 1603 | exit 1603 | ✅ |
+| 2026-12-17 | Lot 2, CI 50122872314 — installation, raccourcis, démarrage, page 200, lien seul | conformes | conformes (« not a Setup install ») | ✅ |
+| 2026-12-17 | Lot 2, CI 50122872314 — audit 4688 | ni powershell, reg, schtasks, cmd | launcher.exe → bun.exe → msedgewebview2.exe, rien d'autre | ✅ |
+| 2026-12-17 | Lot 2, CI 50122872314 — désinstallation | dossier supprimé | exit 0, 31 composants retirés, `bin` encore présent (fichiers écrits par l'app à l'exécution) | ❌ attendu revu : fichiers installés absents, restes listés |
+| 2026-12-17 | Lot 2, CI 50123861869 — tout le « Smoke test MSI » | vert | vert : 1603 si Setup, install, lien seul, audit propre, fichiers installés retirés ; reste `bin\app.log` (journal Electrobun) | ✅ PASS |
 
 ## Journal de session
 
 ### Session 2026-12-17
 - ✅ Fait : diagnostic — le Setup.exe v0.4.5 contient `powershell.exe`, `reg.exe`, `schtasks.exe` et `CreateShortcut` ; recherche (disposition de l'installation, Updater, WiX v7, exe portable) ; cadrage ; plan créé.
 - ✅ Lot 1 (étapes 1-2) : mention EDR, lien de mise à jour direct ; PASS à l'itération 2 (YAML de ci.yml corrigé).
-- 📋 Prochain : tag v0.4.6 (sur confirmation), étape 3.
+- ✅ v0.4.6 publiée (CI verte : test, release, desktop-windows) avec la mention EDR dans les notes de version.
+- 🔄 En cours : lot 2 — étape 3 (`desktop/main.js`, détection à l'exécution ; ligne `local …` déplacée au démarrage pour garder le test de fumée existant), étapes 4-5 (`installer/app.wxs`, étapes CI « MSI » et « Smoke test MSI ») écrites, relecture adversariale en cours avant le premier passage CI.
 - 🚧 Blocages : aucun. Risque : `launcher.exe` sans `Resources\uninstall`.
