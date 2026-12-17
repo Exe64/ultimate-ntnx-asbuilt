@@ -1,7 +1,7 @@
 # Roadmap Ultimate As-Built
 
 > Backlog actif. L'historique détaillé est archivé dans `_archives/`.
-> Dernière mise à jour : 2026-12-01.
+> Dernière mise à jour : 2026-12-17.
 
 ## Contexte
 
@@ -13,12 +13,16 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
 
 ## À faire
 
-- **[Issue: #22] `#22` — Barre collée et retour en haut** 🟢 low · S — Navigation à portée sur la page web.
-  [`22-barre-collee-haut-de-page.md`](22-barre-collee-haut-de-page.md)
 - **[Issue: #15] `#15` — Sauvegarde automatique avant une mise à jour** 🟢 medium · M — La collecte et les saisies survivent au redémarrage d'une mise à jour.
   [`15-sauvegarde-avant-mise-a-jour.md`](15-sauvegarde-avant-mise-a-jour.md)
 - **[Issue: #16] `#16` — Comparaison de deux collectes** 🟢 medium · L — Rapport d'écarts .docx entre deux collectes exportées.
   [`16-comparaison-collectes.md`](16-comparaison-collectes.md)
+- **[Issue: #24] `#24` — Nutanix Files détaillé et NDB** 🟢 medium · L — Serveurs, partages, protection et quotas Files depuis le PC ; plateforme, profils, SLA, time machines et bases NDB par une étape facultative.
+  [`24-files-detaille-et-ndb.md`](24-files-detaille-et-ndb.md)
+- **[Issue: #22] `#22` — Barre collée et retour en haut** 🟢 low · S — Navigation à portée sur la page web.
+  [`22-barre-collee-haut-de-page.md`](22-barre-collee-haut-de-page.md)
+- **[Issue: #25] `#25` — Faisabilité NKP** 🔴 low · L — Étude : décrire NKP dans l'as-built. Attend le plan #24.
+  [`25-faisabilite-nkp.md`](25-faisabilite-nkp.md)
 
 ---
 
