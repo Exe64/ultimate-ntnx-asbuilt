@@ -23,8 +23,16 @@ export const EN = {
   'Détecter les clusters': 'Detect clusters',
   'Reprendre une collecte': 'Resume a collection',
   'Collecte exportée (.json)': 'Exported collection (.json)',
-  "Recharge la collecte et les saisies d'un fichier exporté à l'étape 3 : le document se régénère sans réinterroger Prism. Le fichier ne contient aucun identifiant.":
-    'Reloads the collection and inputs from a file exported at step 3: the document is rebuilt without querying Prism again. The file holds no credentials.',
+  "Recharge la collecte et les saisies d'un fichier exporté à l'étape 4 : le document se régénère sans réinterroger Prism. Le fichier ne contient aucun identifiant.":
+    'Reloads the collection and inputs from a file exported at step 4: the document is rebuilt without querying Prism again. The file holds no credentials.',
+  "Facultatif : avec une appliance NDB, le document décrit ses clusters, réseaux, profils, SLA, time machines, bases et serveurs de bases. Lecture seule ; le mot de passe n'est ni stocké ni écrit dans le document.":
+    'Optional: with an NDB appliance, the document describes its clusters, networks, profiles, SLAs, time machines, databases and database servers. Read-only; the password is neither stored nor written to the document.',
+  'NDB (IP ou FQDN)': 'NDB (IP or FQDN)',
+  'Collecter NDB': 'Collect NDB',
+  'Passer : pas de NDB': 'Skip: no NDB',
+  'Interrogation de NDB…': 'Querying NDB…',
+  'NDB collecté.': 'NDB collected.',
+  'Sans NDB.': 'Without NDB.',
   'Compléments Prism Element': 'Prism Element add-ons',
   'Facultatif : le Prism Central suffit au document. Le Prism Element y ajoute la haute disponibilité, le nom et le seuil ILM des pools de stockage et les protection domains hérités. Chaque cluster se collecte avec ses propres identifiants ; une ligne laissée sans mot de passe est ignorée.':
     'Optional: Prism Central is enough for the document. Prism Element adds high availability, storage pool names and ILM thresholds, and legacy protection domains. Each cluster is collected with its own credentials; a row left without a password is skipped.',
@@ -113,6 +121,8 @@ const FRAGMENTS = [
   [/adresse du Prism Element inconnue/g, 'Prism Element address unknown'],
   [/Adresse, utilisateur et mot de passe du Prism Central requis/g, 'Prism Central address, username and password are required'],
   [/Collecter le Prism Central d'abord/g, 'Collect Prism Central first'],
+  [/Adresse, utilisateur et mot de passe de NDB requis/g, 'NDB address, username and password are required'],
+  [/étape NDB passée/g, 'NDB step skipped'],
   [/Collecte incomplète : Prism Central ou clusters absents/g, 'Incomplete collection: Prism Central or clusters missing'],
   [/Jeton invalide/g, 'Invalid token: reopen the page from the address the application printed'],
   [/^Erreur (\d+)$/g, 'Error $1'],

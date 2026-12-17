@@ -185,7 +185,7 @@
   <fieldset>
     <legend>Reprendre une collecte</legend>
     <label class="file">Collecte exportée (.json)<input type="file" id="importFile" accept=".json,application/json"><span class="picker"><span class="pick">Choisir un fichier</span><span class="fname">Aucun fichier sélectionné</span></span></label>
-    <p class="hint">Recharge la collecte et les saisies d'un fichier exporté à l'étape 3 : le document se régénère sans
+    <p class="hint">Recharge la collecte et les saisies d'un fichier exporté à l'étape 4 : le document se régénère sans
       réinterroger Prism. Le fichier ne contient aucun identifiant.</p>
   </fieldset>
   <fieldset>
@@ -216,8 +216,23 @@
   </form>
 </section>
 
+<section id="ndb" hidden>
+  <h2><span class="num">3</span>Nutanix Database Service</h2>
+  <p class="hint lead">Facultatif : avec une appliance NDB, le document décrit ses clusters, réseaux, profils, SLA,
+    time machines, bases et serveurs de bases. Lecture seule ; le mot de passe n'est ni stocké ni écrit dans le document.</p>
+  <form id="ndbForm">
+    <div class="grid">
+      <label>NDB (IP ou FQDN)<input type="text" name="ndbHost" required placeholder="ndb.exemple.local"></label>
+      <label>Utilisateur<input type="text" name="ndbUser" required value="admin" autocomplete="off"></label>
+      <label>Mot de passe<input type="password" name="ndbPass" required autocomplete="off"></label>
+    </div>
+    <button type="submit">Collecter NDB</button>
+    <button type="button" id="ndbSkip" class="ghost">Passer : pas de NDB</button>
+  </form>
+</section>
+
 <section id="doc" hidden>
-  <h2><span class="num">3</span>Document</h2>
+  <h2><span class="num">4</span>Document</h2>
   <ul class="log" id="log"></ul>
   <form id="generate">
     <div class="grid spaced">

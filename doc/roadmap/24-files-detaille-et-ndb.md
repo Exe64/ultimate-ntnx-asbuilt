@@ -60,7 +60,7 @@ le Prism Central, et celle de NDB, lue sur l'appliance NDB que l'utilisateur ren
 - [x] Étape 1 — Inventaire sur les specs officielles : Files v4 (file-servers, mount-targets, politiques de snapshot, de réplication et de quota) et NDB `/era/v0.9` (clusters, profils, SLA, time machines, bases, serveurs de bases). Pour chacune : chemins, champs utiles, champs sensibles à écarter avec `pick`. Repli par l'API du Files Manager si le PC ne sert pas une sous-ressource (M · reasoning → Opus)
 - [x] Étape 2 — Files : collecteurs PC, dont les appels par serveur de fichiers pour ses sous-ressources ; sections « Serveur de fichiers », « Partages », « Protection » et « Quotas » (décochée), qui remplacent `pc.files` (M · standard → Sonnet)
 - [x] Étape 3 — NDB côté serveur : client REST (auth basique, certificat auto-signé accepté comme pour le PC, délai et erreurs isolées par appel), collecteurs, aucun secret dans le bundle ni dans l'export (M · reasoning → Opus)
-- [ ] Étape 4 — Interface : étape facultative « NDB » après le PE (URL, identifiants, test de connexion, Passer), en français et en anglais (M · standard → Sonnet)
+- [x] Étape 4 — Interface : étape facultative « NDB » après le PE (URL, identifiants, test de connexion, Passer), en français et en anglais (M · standard → Sonnet)
 - [ ] Étape 5 — Sections NDB dans le chapitre « Nutanix Database Service » : plateforme, profils, SLA et time machines, bases et serveurs (décochée) (M · standard → Sonnet)
 - [ ] Étape 6 — Faux Prism étendu à Files, faux NDB ; tests du bundle, du document et de l'absence de secrets (S · standard → Sonnet)
 - [ ] 🧪 Tests — Rédiger et exécuter la procédure de test (avant-dernière étape, obligatoire)
@@ -129,6 +129,17 @@ $BUN test tests/server.test.js 2>&1 | tail -4
 - T4 : `4 pass`, `0 fail` : collecte complète sans aucun secret `k-…`, refus après un seul appel (`/users/me`), endpoint en erreur isolé, étape passée = clés vides.
 - T5 : `0 fail` : `/api/ndb` refuse sans jeton ; collecte, refus 401 (502), puis étape passée.
 
+**Étape 4 — Interface :**
+
+```bash
+echo "=== T7 Page Texts Translated, Page Script Builds ==="
+$BUN test tests/i18n.test.js tests/server.test.js 2>&1 | tail -4
+grep -c 'id="ndb"\|id="ndbForm"\|id="ndbSkip"' web/index.html
+```
+
+**Résultats attendus :**
+- T7 : `0 fail` (chaque texte de la page traduit, dont l'étape NDB ; messages « étape NDB passée » et « NDB injoignable » traduits ; le script de la page se construit) ; `3`.
+
 ### Résultats joués et vérifiés
 
 | Date | Test | Attendu | Observé | Verdict |
@@ -136,6 +147,9 @@ $BUN test tests/server.test.js 2>&1 | tail -4
 | 2026-12-17 | Étape 2 — T1 suite complète (vérificateur indépendant) | 0 fail | 46 pass, 0 fail, 732 assertions | ✅ PASS |
 | 2026-12-17 | Étape 2 — T2 collecte avec Files | 0 fail ; six sections Files remplies, quotas décochés | 11 pass ; assertions `pc.files` (version 5.1, Gondor, 3 FSVM), `pc.filesnet`, `pc.filesshares`, `pc.filessnapshots`, `pc.filesreplication`, `pc.filesquotas` présentes | ✅ PASS |
 | 2026-12-17 | Étape 2 — T3 secrets et données nominatives | `k-aduser`, `k-adpass`, `k-acl`, `k-mail` absents du bundle | 3 lignes dans le faux Prism ; assertion `not.toMatch` ligne 163 | ✅ PASS |
+| 2026-12-17 | Étape 3 — T4 collecte NDB (vérificateur indépendant) | 4 pass, 0 fail | 4 pass, 27 assertions ; secrets `k-…` absents, un seul appel sur refus, endpoint isolé, étape passée | ✅ PASS |
+| 2026-12-17 | Étape 3 — T5 route `/api/ndb` | 0 fail | 6 pass, 70 assertions ; 403 sans jeton, collecte 200, refus 502/401, étape passée | ✅ PASS |
+| 2026-12-17 | Étape 3 — T6 suite complète | 51 pass, 0 fail | 51 pass, 774 assertions | ✅ PASS |
 
 ## Journal de session
 

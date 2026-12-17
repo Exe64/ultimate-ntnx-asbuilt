@@ -129,9 +129,10 @@ $('connect').addEventListener('submit', (ev) => {
   busy(ev.target, 'Interrogation du Prism Central…', async () => {
     ({ bundle } = await post('/api/pc', { ...Object.fromEntries(f), ignoreSSL: f.has('ignoreSSL') }));
     $('doc').hidden = true;
+    $('ndb').hidden = true;
     renderPeStep();
-    // Sans cluster déclaré, il n'y a pas de Prism Element à interroger : le document est prêt.
-    if (!bundle.clusters.length) renderDocumentStep();
+    // Sans cluster déclaré, il n'y a pas de Prism Element à interroger : NDB vient tout de suite.
+    if (!bundle.clusters.length) afterPe();
     status(`${bundle.clusters.length} cluster(s) détecté(s).`);
   });
 });
@@ -167,11 +168,32 @@ $('peCopy').addEventListener('click', () => {
   }
 });
 
-// Le Prism Element est facultatif : passer l'étape ouvre le document sur la seule collecte du PC.
-$('peSkip').addEventListener('click', () => {
-  renderDocumentStep();
-  $('doc').scrollIntoView({ behavior: 'smooth' });
+// Après le Prism Element (collecté ou passé) : l'étape NDB, ou le document déjà ouvert, redessiné.
+function afterPe() {
+  if (!$('doc').hidden) return renderDocumentStep();
+  $('ndb').hidden = false;
+  $('ndb').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Le Prism Element est facultatif : le passer mène à NDB, puis au document.
+$('peSkip').addEventListener('click', afterPe);
+
+// NDB est facultatif (plan #24) : collecté ou passé, le document s'ouvre.
+const ndbDone = (scroll) => { renderDocumentStep(); if (scroll) $('doc').scrollIntoView({ behavior: 'smooth' }); };
+$('ndbForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  busy(ev.target, 'Interrogation de NDB…', async () => {
+    ({ bundle } = await post('/api/ndb', Object.fromEntries(f)));
+    ndbDone(true);
+    status('NDB collecté.');
+  });
 });
+$('ndbSkip').addEventListener('click', () => busy($('ndbForm'), 'Sans NDB.', async () => {
+  ({ bundle } = await post('/api/ndb', { skip: true }));
+  ndbDone(true);
+  status('Sans NDB.');
+}));
 
 // Clusters collectés en même temps : assez pour ne pas attendre, pas assez pour saturer le poste.
 const PE_CONCURRENCY = 3;
@@ -203,7 +225,7 @@ $('peForm').addEventListener('submit', (ev) => {
     // Les réponses se croisent : la collecte complète se relit une fois toutes les lignes finies.
     ({ bundle } = await post('/api/pe', { creds: [] }));
     renderPeStates(errors);
-    renderDocumentStep();
+    afterPe();
     const failed = Object.values(errors).filter(Boolean).length;
     status(failed ? `${failed} Prism Element en échec : corrigez la ligne et relancez, ou générez sans.` : 'Collecte terminée.', failed > 0);
   });
@@ -220,6 +242,7 @@ function renderDocumentStep() {
   $('log').replaceChildren(
     line(`Prism Central ${bundle.pc.host}`, bundle.pc.source),
     ...bundle.clusters.map(c => line(`Cluster ${c.name}`, c.source)),
+    ...(bundle.ndb ? [line(`NDB ${bundle.ndb.host || ''}`.trim(), bundle.ndb.source)] : []),
   );
 
   $('clusters').replaceChildren(...bundle.clusters.map((c, i) => el('fieldset', {}, [
@@ -267,6 +290,7 @@ async function restore({ bundle: imported, inputs }) {
   $('doc').hidden = true;
   renderPeStep();
   renderPeStates();
+  $('ndb').hidden = false;   // une collecte reprise peut encore recevoir (ou refaire) NDB
   renderDocumentStep();
   writeInputs($('generate'), inputs);
   applyLang($('generate').elements.lang.value);   // the collection's document language wins
