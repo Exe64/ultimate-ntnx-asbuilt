@@ -59,7 +59,7 @@ le Prism Central, et celle de NDB, lue sur l'appliance NDB que l'utilisateur ren
 
 - [x] Étape 1 — Inventaire sur les specs officielles : Files v4 (file-servers, mount-targets, politiques de snapshot, de réplication et de quota) et NDB `/era/v0.9` (clusters, profils, SLA, time machines, bases, serveurs de bases). Pour chacune : chemins, champs utiles, champs sensibles à écarter avec `pick`. Repli par l'API du Files Manager si le PC ne sert pas une sous-ressource (M · reasoning → Opus)
 - [x] Étape 2 — Files : collecteurs PC, dont les appels par serveur de fichiers pour ses sous-ressources ; sections « Serveur de fichiers », « Partages », « Protection » et « Quotas » (décochée), qui remplacent `pc.files` (M · standard → Sonnet)
-- [ ] Étape 3 — NDB côté serveur : client REST (auth basique, certificat auto-signé accepté comme pour le PC, délai et erreurs isolées par appel), collecteurs, aucun secret dans le bundle ni dans l'export (M · reasoning → Opus)
+- [x] Étape 3 — NDB côté serveur : client REST (auth basique, certificat auto-signé accepté comme pour le PC, délai et erreurs isolées par appel), collecteurs, aucun secret dans le bundle ni dans l'export (M · reasoning → Opus)
 - [ ] Étape 4 — Interface : étape facultative « NDB » après le PE (URL, identifiants, test de connexion, Passer), en français et en anglais (M · standard → Sonnet)
 - [ ] Étape 5 — Sections NDB dans le chapitre « Nutanix Database Service » : plateforme, profils, SLA et time machines, bases et serveurs (décochée) (M · standard → Sonnet)
 - [ ] Étape 6 — Faux Prism étendu à Files, faux NDB ; tests du bundle, du document et de l'absence de secrets (S · standard → Sonnet)
@@ -115,10 +115,27 @@ grep -n "not.toMatch(/k-aduser" tests/asbuilt.test.js
 - T2 : `0 fail` ; `pc.files` (version, cluster, FSVM, vCPU, mémoire, nombre de partages), `pc.filesnet`, `pc.filesshares`, `pc.filessnapshots`, `pc.filesreplication` remplis ; `pc.filesquotas` absent par défaut et rempli quand toutes les sections sont cochées.
 - T3 : les secrets `k-…` existent dans le faux Prism (≥ 1) et une assertion vérifie qu'ils n'atteignent pas le bundle.
 
+**Étape 3 — NDB côté serveur :**
+
+```bash
+echo "=== T4 NDB Collection (fake NDB) ==="
+$BUN test tests/ndb.test.js 2>&1 | tail -4
+
+echo "=== T5 NDB Route (real server, fake NDB) ==="
+$BUN test tests/server.test.js 2>&1 | tail -4
+```
+
+**Résultats attendus :**
+- T4 : `4 pass`, `0 fail` : collecte complète sans aucun secret `k-…`, refus après un seul appel (`/users/me`), endpoint en erreur isolé, étape passée = clés vides.
+- T5 : `0 fail` : `/api/ndb` refuse sans jeton ; collecte, refus 401 (502), puis étape passée.
+
 ### Résultats joués et vérifiés
 
 | Date | Test | Attendu | Observé | Verdict |
 |------|------|---------|---------|---------|
+| 2026-12-17 | Étape 2 — T1 suite complète (vérificateur indépendant) | 0 fail | 46 pass, 0 fail, 732 assertions | ✅ PASS |
+| 2026-12-17 | Étape 2 — T2 collecte avec Files | 0 fail ; six sections Files remplies, quotas décochés | 11 pass ; assertions `pc.files` (version 5.1, Gondor, 3 FSVM), `pc.filesnet`, `pc.filesshares`, `pc.filessnapshots`, `pc.filesreplication`, `pc.filesquotas` présentes | ✅ PASS |
+| 2026-12-17 | Étape 2 — T3 secrets et données nominatives | `k-aduser`, `k-adpass`, `k-acl`, `k-mail` absents du bundle | 3 lignes dans le faux Prism ; assertion `not.toMatch` ligne 163 | ✅ PASS |
 
 ## Journal de session
 

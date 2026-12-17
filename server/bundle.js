@@ -23,12 +23,12 @@ function prismClient(host, user, pass, ignoreSSL) {
   });
 }
 
-const liveSource = (target, out) => ({
+export const liveSource = (target, out) => ({
   kind: 'live', collectedAt: new Date().toISOString(), target,
   collectors: out.collectors,
   errors: out.errors.map(e => ({ key: e.key, error: e.status ? `${e.status} ${e.message}` : e.message })),
 });
-const absentSource = (target, reason) => ({ kind: 'absent', collectedAt: null, target, reason });
+export const absentSource = (target, reason) => ({ kind: 'absent', collectedAt: null, target, reason });
 
 const extIpOf = (c) => c.network?.externalAddress?.ipv4?.value || c.network?.externalAddress?.fqdn?.value || null;
 
@@ -79,7 +79,7 @@ export async function collectPcBundle({ pcHost, pcUser, pcPass, ignoreSSL = true
   };
 }
 
-const failure = (out) => {
+export const failure = (out) => {
   const e = out.errors[0] || {};
   return `injoignable ou refusé${e.status ? ` (HTTP ${e.status})` : ''} : ${e.message || 'aucune réponse'}`;
 };

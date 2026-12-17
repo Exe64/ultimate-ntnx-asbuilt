@@ -5,15 +5,17 @@ import JSZip from 'jszip';
 import { checkTemplate } from '../web/templateCheck';
 import { buildExport, parseExport, FORMAT, VERSION } from '../web/exportFile';
 import { startFakePrism } from './fixtures/fakePrism';
+import { startFakeNdb } from './fixtures/fakeNdb';
 
 const ROOT = path.resolve(import.meta.dir, '..');
 const TEMPLATE = fs.readFileSync(path.join(ROOT, 'assets/asbuilt-default.docx'));
 
 // Le vrai serveur, lancé comme le fait l'exécutable : le jeton se lit dans l'URL qu'il affiche.
-let proc, base, token, prism;
+let proc, base, token, prism, ndb;
 
 beforeAll(async () => {
   prism = startFakePrism();
+  ndb = startFakeNdb();
   proc = Bun.spawn([process.execPath, 'server/main.js'], { cwd: ROOT, env: { ...process.env, NO_OPEN: '1', PORT: '0' }, stdout: 'pipe' });
   let out = '';
   for await (const chunk of proc.stdout) {
@@ -22,7 +24,7 @@ beforeAll(async () => {
     if (m) { [, base, token] = m; break; }
   }
 });
-afterAll(() => { proc.kill(); prism.stop(); });
+afterAll(() => { proc.kill(); prism.stop(); ndb.stop(); });
 
 const post = (route, body, headers = { 'x-token': token }) => fetch(base + route, {
   method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
@@ -45,7 +47,7 @@ test('la page et le template se servent sans jeton', async () => {
 test('sans le jeton du lancement, l\'API refuse de collecter', async () => {
   const body = { pcHost: prism.host, pcUser: 'admin', pcPass: 'secret' };
   for (const headers of [{}, { 'x-token': '' }, { 'x-token': 'faux' }]) {
-    for (const route of ['/api/pc', '/api/pe']) {
+    for (const route of ['/api/pc', '/api/pe', '/api/ndb']) {
       const res = await post(route, body, headers);
       expect(res.status).toBe(403);
       expect((await res.json()).error).toBe('Jeton invalide');
@@ -82,6 +84,27 @@ test('Prism Central d\'abord, puis Prism Element ; les erreurs se disent sans fa
   expect(json.bundle.clusters[0].source.kind).toBe('live');
   // Les identifiants ne reviennent jamais dans la collecte.
   expect(JSON.stringify(json)).not.toContain('secret');
+});
+
+// Plan #24 : NDB, facultatif, après le Prism Central ; un échec garde la collecte NDB précédente.
+test('NDB : collecte, refus, puis étape passée', async () => {
+  let res = await post('/api/pc', { pcHost: prism.host, pcUser: 'admin', pcPass: 'secret' });
+  expect(res.status).toBe(200);
+  res = await post('/api/ndb', { ndbHost: ndb.host, ndbUser: 'admin', ndbPass: 'secret' });
+  expect(res.status).toBe(200);
+  let { bundle } = await res.json();
+  expect(bundle.ndb.source.kind).toBe('live');
+  expect(bundle.ndb.data.ndb_databases.data[0].name).toBe('pg-sales');
+  expect(JSON.stringify(bundle)).not.toContain('secret');
+
+  res = await post('/api/ndb', { ndbHost: ndb.host, ndbUser: 'admin', ndbPass: 'faux' });
+  expect(res.status).toBe(502);
+  expect((await res.json()).error).toMatch(/401/);
+
+  res = await post('/api/ndb', { skip: true });
+  ({ bundle } = await res.json());
+  expect(bundle.ndb.source.kind).toBe('absent');
+  expect(bundle.ndb.data.ndb_databases).toEqual({ data: [] });
 });
 
 const rezip = async (edit) => {

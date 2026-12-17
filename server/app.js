@@ -4,6 +4,7 @@
 import index from '../web/index.html';
 import template from '../assets/asbuilt-default.docx' with { type: 'file' };
 import { collectPcBundle, collectPes } from './bundle.js';
+import { collectNdb, skippedNdb } from './ndb.js';
 import { isBundle } from '../web/exportFile.js';
 import { updateSource } from './update.js';
 import { existsSync } from 'node:fs';
@@ -74,6 +75,11 @@ export function startServer(page = { '/': index }, update = updateSource(), resu
         if (!isBundle(body.bundle)) throw new Error('Collecte incomplète : Prism Central ou clusters absents');
         bundle = body.bundle;
         ignoreSSL = body.ignoreSSL !== false;
+      }),
+      // NDB (plan #24) : facultatif. Passer l'étape dit « pas de NDB » ; une erreur garde la collecte d'avant.
+      '/api/ndb': api(async (body) => {
+        if (!bundle) throw new Error('Collecter le Prism Central d\'abord');
+        bundle.ndb = body.skip ? skippedNdb() : await collectNdb(body, ignoreSSL);
       }),
       '/api/pe': api(async ({ creds }) => {
         if (!bundle) throw new Error('Collecter le Prism Central d\'abord');

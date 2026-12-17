@@ -445,4 +445,4 @@ async function collectHostNics(peClient, hosts) {
   return entities.length ? { entities } : null;
 }
 
-module.exports = { collectPc, collectPe, isPrismCentral, mapLimit, HOST_CONCURRENCY, PC_ENDPOINTS, PE_ENDPOINTS };
+module.exports = { collectPc, collectPe, isPrismCentral, mapLimit, gather, checkAuth, scrub, HOST_CONCURRENCY, PC_ENDPOINTS, PE_ENDPOINTS };
