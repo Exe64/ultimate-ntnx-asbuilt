@@ -1,5 +1,5 @@
 import { test, expect, afterAll } from 'bun:test';
-import { isNewer, checkGithub, updateSource, NONE } from '../server/update';
+import { isNewer, checkGithub, portableFile, updateSource, NONE } from '../server/update';
 import { startServer } from '../server/app';
 
 // A fake GitHub API: answers what `reply` says, counts the requests.
@@ -18,10 +18,31 @@ test('versions : seule une version strictement plus récente compte', () => {
   expect(isNewer('garbage', '0.2.2')).toBe(false);
 });
 
-test('exécutable portable : la dernière release GitHub, avec son lien', async () => {
-  expect(await checkGithub({ url: api, installed: '0.2.2' }))
-    .toEqual({ available: true, version: '9.9.9', url: 'https://github.com/x/y/releases/tag/v9.9.9', canApply: false });
+test('exécutable portable : la dernière release GitHub, avec le lien de téléchargement du fichier', async () => {
+  expect(await checkGithub({ url: api, installed: '0.2.2', file: 'ultimate-asbuilt-windows-x64.exe' })).toEqual({
+    available: true, version: '9.9.9', canApply: false,
+    url: 'https://github.com/Exe64/ultimate-ntnx-asbuilt/releases/download/v9.9.9/ultimate-asbuilt-windows-x64.exe',
+  });
   expect(await checkGithub({ url: api, installed: '9.9.9' })).toEqual(NONE);
+});
+
+test('sans fichier pour ce système : le lien ouvre la page de la release', async () => {
+  expect((await checkGithub({ url: api, installed: '0.2.2', file: null })).url).toBe('https://github.com/x/y/releases/tag/v9.9.9');
+});
+
+test('fichier portable : un par système construit, aucun ailleurs', () => {
+  expect(portableFile('win32', 'x64')).toBe('ultimate-asbuilt-windows-x64.exe');
+  expect(portableFile('darwin', 'arm64')).toBe('ultimate-asbuilt-macos-arm64');
+  expect(portableFile('darwin', 'x64')).toBe('ultimate-asbuilt-macos-intel');
+  expect(portableFile('linux', 'arm64')).toBe('ultimate-asbuilt-linux-arm64');
+  expect(portableFile('win32', 'arm64')).toBe(null);
+});
+
+test('fichiers portables : les noms que la release publie (scripts/build.js)', async () => {
+  const build = await Bun.file(new URL('../scripts/build.js', import.meta.url)).text();
+  for (const [p, a] of [['win32', 'x64'], ['linux', 'x64'], ['linux', 'arm64'], ['darwin', 'arm64'], ['darwin', 'x64']]) {
+    expect(build).toContain(`'${portableFile(p, a)}'`);
+  }
 });
 
 test('hors ligne, réponse illisible ou erreur : rien à signaler, sans exception', async () => {

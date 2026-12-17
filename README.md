@@ -125,7 +125,8 @@ the top of the page:
   a collection or a generation is running. The collection on screen and its inputs are saved
   before the restart and come back at the next launch (never any password); the saved file is
   deleted as soon as it is read.
-- **Portable executables**: a link to the release, to download it by hand.
+- **Portable executables**: *Download* fetches the new executable for your system from the
+  release; replace the old file with it.
 
 Offline, or when GitHub does not answer within 5 s, nothing is shown. `NO_UPDATE_CHECK=1` turns
 the check off (see [Advanced settings](#advanced-settings)).

@@ -91,7 +91,7 @@ export const EN = {
   "L'application redémarre sur la nouvelle version ; la collecte en cours est conservée.":
     'The application restarts on the new version; the collection in progress is kept.',
   'Mettre à jour': 'Update',
-  'Voir la release': 'See the release',
+  'Télécharger': 'Download',
   'Téléchargement de la mise à jour…': 'Downloading the update…',
   'Redémarrage sur la nouvelle version…': 'Restarting on the new version…',
 };

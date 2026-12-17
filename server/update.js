@@ -25,17 +25,30 @@ export function withTimeout(promise, ms = TIMEOUT_MS) {
     .finally(() => clearTimeout(timer));
 }
 
+/** The portable executable built for this system (scripts/build.js), or null if there is none. */
+export function portableFile(platform = process.platform, arch = process.arch) {
+  return {
+    'win32-x64': 'ultimate-asbuilt-windows-x64.exe',
+    'linux-x64': 'ultimate-asbuilt-linux-x64',
+    'linux-arm64': 'ultimate-asbuilt-linux-arm64',
+    'darwin-arm64': 'ultimate-asbuilt-macos-arm64',
+    'darwin-x64': 'ultimate-asbuilt-macos-intel',
+  }[`${platform}-${arch}`] ?? null;
+}
+
 /**
  * Portable executables: the latest GitHub release, by its tag. `/releases/latest` skips
- * pre-releases and drafts, so only stable versions are offered.
+ * pre-releases and drafts, so only stable versions are offered. The link downloads `file` from
+ * that release; without one, it opens the release page.
  */
-export async function checkGithub({ url = LATEST_API, installed = current, timeoutMs = TIMEOUT_MS } = {}) {
+export async function checkGithub({ url = LATEST_API, installed = current, timeoutMs = TIMEOUT_MS, file = portableFile() } = {}) {
   try {
     const res = await withTimeout(fetch(url, { headers: { accept: 'application/vnd.github+json' } }), timeoutMs);
     if (!res.ok) return NONE;
     const { tag_name: tag, html_url: page } = await res.json();
     if (!tag || !isNewer(tag, installed)) return NONE;
-    return { available: true, version: tag.replace(/^v/, ''), url: page || RELEASES_URL, canApply: false };
+    const link = file ? `https://github.com/${REPO}/releases/download/${tag}/${file}` : page || RELEASES_URL;
+    return { available: true, version: tag.replace(/^v/, ''), url: link, canApply: false };
   } catch { return NONE; }
 }
 
