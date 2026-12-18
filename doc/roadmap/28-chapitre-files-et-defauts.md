@@ -70,6 +70,7 @@ son chapitre, et revoir ce qui est coché par défaut.
 |------|------|---------|---------|---------|
 | 2026-12-18 | `npx bun test` | Tout vert, point 1 | 62 pass, 0 fail, 858 expect() | PASS |
 | 2026-12-18 | Vérificateur indépendant | 5 exigences tenues | 5/5 PASS ; liste enregistrée : choix gardés, chapitres non entrelacés ; site : 26/6, 6/0, 6/6, 8/8, 5/0, 9/0, 28/0, 2/0 | PASS |
+| 2026-12-18 | Release v0.6.0, CI 50333806762 | test, release, desktop-windows verts ; exécutables attachés | Conformes (11 fichiers) | PASS |
 | — | Application, liste neuve | Point 3 | À jouer | ⏳ |
 
 ## Journal de session
@@ -77,3 +78,4 @@ son chapitre, et revoir ce qui est coché par défaut.
 ### 2026-12-18
 - ✅ Cadrage : nouveau plan, Files avant NDB, listes enregistrées inchangées ; issue #28 et plan créés.
 - ✅ Étapes 1-2 : chapitre `files` avant NDB, défauts revus, compare/site/README suivent ; 62 tests verts, vérificateur PASS. Reste la vérification dans l'application.
+- ✅ Commit e4ef42e, release v0.6.0 publiée.
