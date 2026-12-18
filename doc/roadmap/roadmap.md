@@ -1,7 +1,7 @@
 # Roadmap Ultimate As-Built
 
 > Backlog actif. L'historique détaillé est archivé dans `_archives/`.
-> Dernière mise à jour : 2026-12-17.
+> Dernière mise à jour : 2026-12-18.
 
 ## Contexte
 
@@ -13,6 +13,8 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
 
 ## À faire
 
+- **[Issue: #27] `#27` — Inventaire des licences appliquées** 🟢 high · S — Licences absentes du document : collecte de `licensing /config/licenses`, affichées au PC et par cluster.
+  [`27-inventaire-licences.md`](27-inventaire-licences.md)
 - **[Issue: #26] `#26` — Déploiement Windows compatible EDR** 🟢 high · L — Exe portable mis en avant, puis MSI WiX par utilisateur sans powershell.exe, reg.exe ni schtasks.exe.
   [`26-deploiement-windows-edr.md`](26-deploiement-windows-edr.md)
 - **[Issue: #15] `#15` — Sauvegarde automatique avant une mise à jour** 🟢 medium · M — La collecte et les saisies survivent au redémarrage d'une mise à jour.

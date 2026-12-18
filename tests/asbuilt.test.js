@@ -181,7 +181,7 @@ test('PC seul : le document se passe du Prism Element', async () => {
   try {
     const bundle = await collectPcBundle({ pcHost: prism.host, pcUser: 'admin', pcPass: 'secret', ignoreSSL: true });
     expect(prism.seen.some(p => p.includes('/PrismGateway/'))).toBe(false);
-    expect(bundle.pc.source.errors.map(e => e.key).filter(k => /cvms|host_nics|license_(entitlements|compliances)|recovery_plans|key_management|saml|alert_email|disks/.test(k))).toEqual([]);
+    expect(bundle.pc.source.errors.map(e => e.key).filter(k => /cvms|host_nics|license_(entitlements|compliances|inventory)|recovery_plans|key_management|saml|alert_email|disks/.test(k))).toEqual([]);
     expect(JSON.stringify(bundle)).not.toMatch(/k-smtp|k-proxy|k-kms/);
 
     const sheet = buildAsBuiltModel({ bundle, lang: 'fr' }).sections;
@@ -194,6 +194,13 @@ test('PC seul : le document se passe du Prism Element', async () => {
     expect(kv('cfg.encryption')).toMatchObject({ 'Données au repos': 'Non', 'Disques auto-chiffrants': 'Non', 'Données en transit': 'Non' });
     expect(kv('cfg.licensing')).toMatchObject({ Licence: 'NCI Pro, échéance 2030-01-01', 'Enregistré': 'Oui', 'Conformité': 'AOS : PRO, conforme' });
     expect(Object.keys(kv('cfg.licensing'))).not.toContain('Numéro de série du bloc');
+    // Plan #27 : inventaire des licences appliquées, au PC et dans le cluster qui les consomme.
+    expect(kv('cfg.licensing')['Licences appliquées']).toBe('NCI Pro : 32 cœurs');
+    expect(cells('pc.licensing')).toEqual([
+      ['NCI Pro', 'PRO', '64 cœurs', 'Gondor (32 cœurs)', '2030-01-01'],
+      ['NCM STARTER', 'STARTER', '16 cœurs', null, null],
+    ]);
+    expect(JSON.stringify(bundle)).not.toContain('LIC-SF-1');
     expect(kv('cfg.alerts')).toEqual({ 'Pulse activé': 'Oui' });
     // Pool : identifiant et capacité tirés des disques v4 ; le nom n'existe qu'au PE.
     expect(cells('cfg.pools')).toEqual([[null, 'sp-1', '1.00 To', null]]);

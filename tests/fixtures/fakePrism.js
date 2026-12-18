@@ -118,6 +118,12 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       if (pathname.endsWith('/config/compliances')) return Response.json({ data: [
         { extId: 'c-1', services: [{ name: 'AOS', licenseType: 'PRO', isCompliant: true }] },
       ] });
+      // Plan #27 : « List applied license inventory », forme de la spec licensing v4.0.
+      if (pathname.endsWith('/config/licenses')) return Response.json({ data: [
+        { extId: 'l-1', name: 'NCI Pro', type: 'NCI', category: 'PRO', expiryDate: '2030-01-01', meter: 'CORES', scope: 'PE',
+          quantity: 64, salesforceLicenseId: 'LIC-SF-1', consumptionDetails: [{ clusterExtId: 'c-1', quantityUsed: 32 }] },
+        { extId: 'l-2', type: 'NCM', category: 'STARTER', meter: 'CORES', scope: 'PC', quantity: 16, consumptionDetails: [] },
+      ] });
       if (pathname.endsWith('/config/recovery-plans')) return Response.json({ data: [
         { name: 'RP-Gondor', primaryLocation: { clusters: [{ extId: 'c-1' }] }, recoveryLocation: { domainManagerExtId: 'pc-remote' } },
       ] });

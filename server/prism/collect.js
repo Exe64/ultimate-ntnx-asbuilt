@@ -52,6 +52,9 @@ const PC_ENDPOINTS = [
   // Licences : une entrée par cluster, d'extId celui du cluster.
   ['v4_license_entitlements', 'licensing',     '/config/entitlements'],
   ['v4_license_compliances', 'licensing',      '/config/compliances'],
+  // Plan #27 — « List applied license inventory » : les licences appliquées et leur consommation par
+  // cluster. `license-keys` est vide quand les licences viennent du portail.
+  ['v4_license_inventory',   'licensing',      '/config/licenses', { pick: ['name', 'type', 'category', 'subCategory', 'expiryDate', 'meter', 'scope', 'quantity', 'consumptionDetails'] }],
   ['v4_recovery_plans',      'datapolicies',   '/config/recovery-plans'],
   ['v4_key_management_servers', 'security',    '/config/key-management-servers'],
   ['v4_saml_identity_providers', 'iam',        '/authn/saml-identity-providers'],

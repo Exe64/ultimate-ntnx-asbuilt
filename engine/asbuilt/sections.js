@@ -126,6 +126,15 @@ function pcView(ctx) {
 
 /** Nom d'un cluster du parc à partir de son extId ; l'extId à défaut. */
 const clusterName = (ctx, id) => (id ? (ctx.allClusters.find(c => c.uuid === id)?.name || id) : null);
+// Plan #27 — inventaire des licences (licensing /config/licenses) : nom (« NCI Pro »), sinon type et
+// catégorie ; quantité suivie de sa métrique.
+const licenseName = (ctx, l) => l.name || [l.type, l.category].filter(Boolean).map(ctx.f.label).join(' ') || null;
+const METERS = {
+  CORES: { fr: 'cœurs', en: 'cores' }, NODE: { fr: 'nœuds', en: 'nodes' }, TIB: { fr: 'Tio', en: 'TiB' },
+  FLASH: { fr: 'Tio flash', en: 'TiB flash' }, USERS: { fr: 'utilisateurs', en: 'users' }, VM: { fr: 'VM', en: 'VMs' },
+  VM_PACKS: { fr: 'packs de VM', en: 'VM packs' },
+};
+const licenseQty = (ctx, q, meter) => (q == null ? null : [+Number(q).toFixed(2), METERS[meter]?.[ctx.lang] ?? meter].filter(v => v != null).join(' '));
 
 const PE_ONLY = { fr: 'disponible avec les identifiants Prism Element', en: 'available with Prism Element credentials' };
 const VFILERS_UNREAD = { fr: 'serveurs Files non lus sur le Prism Element (vfilers_v1)', en: 'Files servers not read from Prism Element (vfilers_v1)' };
@@ -613,19 +622,29 @@ const PC_SECTIONS = [
   {
     id: 'pc.licensing', chapter: 'pc', kind: 'table',
     title: { fr: 'Licences', en: 'Licensing' },
-    keys: ['v4_license_keys'],
+    keys: ['v4_license_inventory', 'v4_license_keys'],
     build: (ctx) => {
+      // Plan #27 : l'inventaire des licences appliquées d'abord ; les clés (sites isolés) complètent.
+      const inv = ctx.pc.list('v4_license_inventory');
       const keys = ctx.pc.list('v4_license_keys');
-      if (!keys.length) return null;
+      if (!inv.length && !keys.length) return null;
       return {
         columns: [
-          { fr: 'Licence', en: 'License' }, { fr: 'Type', en: 'Type' },
+          { fr: 'Licence', en: 'License' }, { fr: 'Type', en: 'Type' }, { fr: 'Quantité', en: 'Quantity' },
           { fr: 'Cluster', en: 'Cluster' }, { fr: 'Échéance', en: 'Expiry' },
         ],
-        rows: keys.map(k => ctx.row([
-          k.name || k.licenseType, k.licenseClass || k.type,
-          k.clusterName || k.clusterExtId || '', k.expiryTime || k.expiryDate || '',
-        ], 'api')),
+        rows: [
+          ...inv.map(l => ctx.row([
+            licenseName(ctx, l), [l.category, l.subCategory].filter(Boolean).map(ctx.f.label).join(', '),
+            licenseQty(ctx, l.quantity, l.meter),
+            (l.consumptionDetails || []).map(d => `${clusterName(ctx, d.clusterExtId)} (${licenseQty(ctx, d.quantityUsed, l.meter)})`).join(' ; '),
+            l.expiryDate,
+          ], 'api')),
+          ...keys.map(k => ctx.row([
+            k.name || k.licenseType, k.licenseClass || k.type, null,
+            k.clusterName || k.clusterExtId || '', k.expiryTime || k.expiryDate || '',
+          ], 'api')),
+        ],
       };
     },
   },
@@ -1428,7 +1447,7 @@ const CFG_SECTIONS = [
   {
     id: 'cfg.licensing', chapter: 'cfg', kind: 'kv',
     title: { fr: 'Licences du cluster', en: 'Cluster License' },
-    keys: ['v4_license_entitlements', 'v4_license_compliances', 'license_v1'],
+    keys: ['v4_license_entitlements', 'v4_license_compliances', 'v4_license_inventory', 'license_v1'],
     build: (ctx) => {
       // v4 (licensing) d'abord : droits et conformité par cluster ; la v1 du PE complète.
       const lic = ctx.cluster.one('license_v1') || {};
@@ -1441,11 +1460,16 @@ const CFG_SECTIONS = [
       // absent, ou licence v1 sans ces champs — vu sur pc.7.6 / AOS 7.6).
       const v1Has = [lic.licenseType, lic.type, lic.blockSerial, lic.expiryDate, lic.expiration].some(v => v != null);
       const v1Rows = (rows) => (v1Has || !(ent || services.length) ? rows : []);
+      // Plan #27 : les licences de l'inventaire que ce cluster consomme, et combien.
+      const applied = ctx.pc.list('v4_license_inventory').flatMap(l => (l.consumptionDetails || [])
+        .filter(d => d.clusterExtId && d.clusterExtId === ctx.cluster.uuid)
+        .map(d => [licenseName(ctx, l), licenseQty(ctx, d.quantityUsed, l.meter)].filter(Boolean).join(' : ')));
       const violations = services.flatMap(sv => (sv.violations || []).map(v => `${ctx.f.label(v.type)}${v.startDate ? ` (${en ? 'since' : 'depuis le'} ${v.startDate})` : ''}`));
       return {
         rows: [
           ctx.kv({ fr: 'Licence', en: 'License' }, rights.join(' ; ') || lic.licenseName || lic.category, ctx.plan('nciLicense')),
           ...v1Rows([ctx.kv({ fr: 'Type', en: 'License Type' }, lic.licenseType || lic.type, null)]),
+          ctx.kv({ fr: 'Licences appliquées', en: 'Applied licenses' }, applied.join(' ; ') || null, null),
           ctx.kv({ fr: 'Enregistré', en: 'Registered' }, ent ? ctx.f.bool(ent.isRegistered) : null, null),
           ctx.kv({ fr: 'Conformité', en: 'Compliance' }, compliance.join(' ; ') || null, null),
           ctx.kv({ fr: 'Violations', en: 'Violations' }, violations.join(' ; ') || null, null),
