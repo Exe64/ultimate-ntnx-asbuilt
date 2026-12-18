@@ -2,8 +2,8 @@
 plan:
   id: '27'
   name: 27-inventaire-licences.md
-  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/27-inventaire-licences.md
-status: active
+  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/done/27-inventaire-licences.md
+status: done
 date: 2026-12-18
 description: >
   Licences appliquées absentes de l'as-built : collecter « List applied license inventory »
@@ -50,7 +50,7 @@ L'inventaire des licences appliquées vient de « List applied license inventory
 - [x] Étape 2 — Sections « Licences » (PC) et « Licences du cluster », libellés fr/en (S · standard → Sonnet)
 - [x] Étape 3 — Faux Prism (forme de la spec) et tests des deux sections (S · standard → Sonnet)
 - [x] 🧪 Tests — Rédiger et exécuter la procédure de test
-- [ ] ✅ Validation — Générer un as-built sur un vrai PC et vérifier les deux sections, puis clôturer
+- [x] ✅ Validation — Générer un as-built sur un vrai PC et vérifier les deux sections, puis clôturer
 
 ## Tests
 
@@ -73,7 +73,7 @@ L'inventaire des licences appliquées vient de « List applied license inventory
 | 2026-12-18 | `npx bun test` | 61/61, assertions du point 1 | 61 pass, 0 fail, 848 expect() | PASS |
 | 2026-12-18 | Vérificateur indépendant (5 attendus) | Champs conformes à la spec, clé au niveau PC, section non vide sans clés, pas de fuite entre clusters, tests verts | 5/5 PASS. Remarques non bloquantes : métrique `VI` affichée brute ; quantités décimales non arrondies (corrigé : 2 décimales, tests relancés 61/61) | PASS |
 | 2026-12-18 | Release v0.5.1, CI 50322702395 | test, release, desktop-windows verts ; exécutables attachés | Conformes (dont .msi, .exe, Setup.zip) | PASS |
-| — | PC réel | Licences affichées | À jouer | ⏳ |
+| 2026-12-18 | PC réel, as-built v0.5.1 | Licences affichées au PC et par cluster | Validé par l'opérateur | PASS |
 
 ## Journal de session
 
@@ -82,3 +82,4 @@ L'inventaire des licences appliquées vient de « List applied license inventory
 - ✅ Étapes 1 à 3 : collecte (`pick` sans `salesforceLicenseId`), section PC (inventaire puis clés), ligne
   « Licences appliquées » par cluster, faux Prism et tests. Vérificateur : PASS. Reste la validation sur PC réel.
 - ✅ Commit 7188f4f, release v0.5.1 publiée.
+- ✅ Validé sur PC réel (v0.5.1) ; plan clos, issue #27 fermée.

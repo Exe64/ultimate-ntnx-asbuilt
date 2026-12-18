@@ -13,8 +13,6 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
 
 ## À faire
 
-- **[Issue: #27] `#27` — Inventaire des licences appliquées** 🟢 high · S — Licences absentes du document : collecte de `licensing /config/licenses`, affichées au PC et par cluster.
-  [`27-inventaire-licences.md`](27-inventaire-licences.md)
 - **[Issue: #26] `#26` — Déploiement Windows compatible EDR** 🟢 high · L — Exe portable mis en avant, puis MSI WiX par utilisateur sans powershell.exe, reg.exe ni schtasks.exe.
   [`26-deploiement-windows-edr.md`](26-deploiement-windows-edr.md)
 - **[Issue: #15] `#15` — Sauvegarde automatique avant une mise à jour** 🟢 medium · M — La collecte et les saisies survivent au redémarrage d'une mise à jour.
@@ -32,7 +30,7 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
 
 ## Fait
 
-### Plans livrés (2026-10-12 → 2026-11-27)
+### Plans livrés (2026-10-12 → 2026-12-18)
 - **[Issue: #1] `#1` — CI de tests et release des exécutables sur tag** (2026-10-12) 🔵 — CI de tests à chaque push ; release v0.1.0 publiée avec les cinq exécutables depuis un tag.
   [`1-ci-release.md`](done/1-ci-release.md)
 - **[Issue: #2] `#2` — Tests du serveur et du template, correctif du téléchargement** (2026-10-12) 🔵 — Jeton, routes et contrôle du template couverts par quatre nouveaux tests ; URL de téléchargement révoquée après un délai.
@@ -73,6 +71,8 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
   [`21-page-web-presentation.md`](done/21-page-web-presentation.md)
 - **[Issue: #23] `#23` — Emplacement des fichiers générés et as-built anglais** (2026-12-01) 🔵 — Fichiers générés (as-built, export de collecte, rapport d'écarts) écrits dans Téléchargements avec chemin et bouton « Ouvrir le dossier » ; gabarit par défaut sans libellé français (`date_label`, `toc_title`, `toc_hint`) ; sélecteurs de fichier traduits ; v0.4.4 validée sur Windows.
   [`23-emplacement-fichiers-et-libelles-gabarit.md`](done/23-emplacement-fichiers-et-libelles-gabarit.md)
+- **[Issue: #27] `#27` — Inventaire des licences appliquées** (2026-12-18) 🔵 — « List applied license inventory » (`licensing /config/licenses`) collecté : licences, quantités, clusters consommateurs et échéances au PC, « Licences appliquées » par cluster ; release v0.5.1, validé sur PC réel.
+  [`27-inventaire-licences.md`](done/27-inventaire-licences.md)
 
 ---
 
