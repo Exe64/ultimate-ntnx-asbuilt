@@ -72,6 +72,7 @@ L'inventaire des licences appliquées vient de « List applied license inventory
 |------|------|---------|---------|---------|
 | 2026-12-18 | `npx bun test` | 61/61, assertions du point 1 | 61 pass, 0 fail, 848 expect() | PASS |
 | 2026-12-18 | Vérificateur indépendant (5 attendus) | Champs conformes à la spec, clé au niveau PC, section non vide sans clés, pas de fuite entre clusters, tests verts | 5/5 PASS. Remarques non bloquantes : métrique `VI` affichée brute ; quantités décimales non arrondies (corrigé : 2 décimales, tests relancés 61/61) | PASS |
+| 2026-12-18 | Release v0.5.1, CI 50322702395 | test, release, desktop-windows verts ; exécutables attachés | Conformes (dont .msi, .exe, Setup.zip) | PASS |
 | — | PC réel | Licences affichées | À jouer | ⏳ |
 
 ## Journal de session
@@ -80,3 +81,4 @@ L'inventaire des licences appliquées vient de « List applied license inventory
 - ✅ Diagnostic : `/config/licenses` jamais appelé ; issue #27 et plan créés.
 - ✅ Étapes 1 à 3 : collecte (`pick` sans `salesforceLicenseId`), section PC (inventaire puis clés), ligne
   « Licences appliquées » par cluster, faux Prism et tests. Vérificateur : PASS. Reste la validation sur PC réel.
+- ✅ Commit 7188f4f, release v0.5.1 publiée.
