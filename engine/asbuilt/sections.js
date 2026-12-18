@@ -27,6 +27,8 @@ export const CHAPTERS = [
   { id: 'intro', scope: 'pc',      title: { fr: 'Présentation', en: 'Introduction' } },
   { id: 'pc',    scope: 'pc',      title: { fr: 'Prism Central', en: 'Prism Central' } },
   { id: 'sec',   scope: 'pc',      title: { fr: 'Sécurité et accès', en: 'Security and Access' } },
+  // Plan #28 : Files et NDB, services facultatifs, ont chacun leur chapitre, décoché par défaut.
+  { id: 'files', scope: 'pc',      title: { fr: 'Nutanix Files', en: 'Nutanix Files' } },
   { id: 'ndb',   scope: 'pc',      title: { fr: 'Nutanix Database Service', en: 'Nutanix Database Service' } },
   { id: 'env',   scope: 'cluster', title: { fr: "Construction de l'environnement", en: 'Environment Build' } },
   { id: 'host',  scope: 'cluster', title: { fr: 'Conception des hôtes', en: 'Hypervisor Host Design' } },
@@ -713,7 +715,7 @@ const PC_SECTIONS = [
   // réplication et quotas ; version, FSVM, réseaux, DNS et AD ne viennent que du Prism Element
   // (`vfilers_v1`), quand ses identifiants ont été fournis.
   {
-    id: 'pc.files', chapter: 'pc', kind: 'table',
+    id: 'pc.files', chapter: 'files', kind: 'table', defaultEnabled: false,
     title: { fr: 'Nutanix Files', en: 'Nutanix Files' },
     keys: ['v4_file_servers'],
     build: (ctx) => {
@@ -736,7 +738,7 @@ const PC_SECTIONS = [
     },
   },
   {
-    id: 'pc.filesnet', chapter: 'pc', kind: 'table',
+    id: 'pc.filesnet', chapter: 'files', kind: 'table', defaultEnabled: false,
     title: { fr: 'Nutanix Files : réseau et annuaire', en: 'Nutanix Files: Network and Directory' },
     // Clé lue au niveau du PC : sans serveur de fichiers, « Non configuré » (vfilers_v1 est une clé de cluster).
     keys: ['v4_file_servers'],
@@ -754,7 +756,7 @@ const PC_SECTIONS = [
     },
   },
   {
-    id: 'pc.filesshares', chapter: 'pc', kind: 'table',
+    id: 'pc.filesshares', chapter: 'files', kind: 'table', defaultEnabled: false,
     title: { fr: 'Nutanix Files : partages et exports', en: 'Nutanix Files: Shares and Exports' },
     keys: ['v4_files_mount_targets'],
     build: (ctx) => {
@@ -779,7 +781,7 @@ const PC_SECTIONS = [
     },
   },
   {
-    id: 'pc.filessnapshots', chapter: 'pc', kind: 'table',
+    id: 'pc.filessnapshots', chapter: 'files', kind: 'table', defaultEnabled: false,
     title: { fr: 'Nutanix Files : planification des snapshots', en: 'Nutanix Files: Snapshot Schedules' },
     keys: ['v4_files_snapshot_schedules'],
     build: (ctx) => {
@@ -799,7 +801,7 @@ const PC_SECTIONS = [
     },
   },
   {
-    id: 'pc.filesreplication', chapter: 'pc', kind: 'table',
+    id: 'pc.filesreplication', chapter: 'files', kind: 'table', defaultEnabled: false,
     title: { fr: 'Nutanix Files : réplication', en: 'Nutanix Files: Replication' },
     keys: ['v4_files_replication_policies'],
     build: (ctx) => {
@@ -825,7 +827,7 @@ const PC_SECTIONS = [
     },
   },
   {
-    id: 'pc.filesquotas', chapter: 'pc', kind: 'table', defaultEnabled: false,
+    id: 'pc.filesquotas', chapter: 'files', kind: 'table', defaultEnabled: false,
     title: { fr: 'Nutanix Files : quotas', en: 'Nutanix Files: Quotas' },
     keys: ['v4_files_quota_policies'],
     build: (ctx) => {
@@ -917,7 +919,7 @@ const SEC_SECTIONS = [
     },
   },
   {
-    id: 'sec.authz', chapter: 'sec', kind: 'table', defaultEnabled: false,
+    id: 'sec.authz', chapter: 'sec', kind: 'table',
     title: { fr: "Droits d'accès", en: 'Access Rights' },
     keys: ['v4_authz_policies'],
     // Les politiques système sont les mêmes partout : seules celles du client sont listées, les autres
@@ -942,7 +944,7 @@ const SEC_SECTIONS = [
     },
   },
   {
-    id: 'sec.stig', chapter: 'sec', kind: 'table', defaultEnabled: false,
+    id: 'sec.stig', chapter: 'sec', kind: 'table',
     title: { fr: 'Conformité STIG', en: 'STIG Compliance' },
     keys: ['v4_security_summaries', 'v4_security_profiles'],
     build: (ctx) => {
@@ -963,7 +965,7 @@ const SEC_SECTIONS = [
     },
   },
   {
-    id: 'sec.stigfailed', chapter: 'sec', kind: 'table', defaultEnabled: false,
+    id: 'sec.stigfailed', chapter: 'sec', kind: 'table',
     title: { fr: 'Contrôles STIG non conformes', en: 'Failed STIG Controls' },
     keys: ['v4_stigs'],
     build: (ctx) => {
@@ -1362,7 +1364,7 @@ const CFG_SECTIONS = [
     },
   },
   {
-    id: 'cfg.vmnetworks', chapter: 'cfg', kind: 'table', defaultEnabled: false,
+    id: 'cfg.vmnetworks', chapter: 'cfg', kind: 'table',
     title: { fr: 'Réseaux des VMs', en: 'VM Network Info' },
     keys: ['vms_v2', 'v4_vms'],
     build: (ctx) => {
@@ -1591,7 +1593,7 @@ const CFG_SECTIONS = [
     },
   },
   {
-    id: 'cfg.diskcapacity', chapter: 'cfg', kind: 'table', defaultEnabled: false,
+    id: 'cfg.diskcapacity', chapter: 'cfg', kind: 'table',
     title: { fr: 'Capacité par disque', en: 'Capacity per Disk' },
     keys: ['disks_v2', 'v4_disks'],
     build: (ctx) => {
@@ -1631,7 +1633,7 @@ const CFG_SECTIONS = [
     }),
   },
   {
-    id: 'cfg.snmp', chapter: 'cfg', kind: 'table', defaultEnabled: false,
+    id: 'cfg.snmp', chapter: 'cfg', kind: 'table',
     title: { fr: 'SNMP', en: 'SNMP' },
     keys: ['snmp_v1', 'v4_snmp'],
     build: (ctx) => {
@@ -1646,7 +1648,7 @@ const CFG_SECTIONS = [
     },
   },
   {
-    id: 'cfg.snmptraps', chapter: 'cfg', kind: 'table', defaultEnabled: false,
+    id: 'cfg.snmptraps', chapter: 'cfg', kind: 'table',
     title: { fr: 'Traps SNMP', en: 'SNMP Traps' },
     keys: ['v4_snmp_traps'],
     build: (ctx) => {
@@ -1843,7 +1845,7 @@ const CFG_SECTIONS = [
     },
   },
   {
-    id: 'cfg.remotesupport', chapter: 'cfg', kind: 'kv', defaultEnabled: false,
+    id: 'cfg.remotesupport', chapter: 'cfg', kind: 'kv',
     title: { fr: 'Support à distance', en: 'Remote Support' },
     keys: ['remote_support_v1'],
     build: (ctx) => {
@@ -1858,7 +1860,7 @@ const CFG_SECTIONS = [
     },
   },
   {
-    id: 'cfg.unprotected', chapter: 'cfg', kind: 'table', defaultEnabled: false,
+    id: 'cfg.unprotected', chapter: 'cfg', kind: 'table',
     title: { fr: 'VM non protégées', en: 'Unprotected VMs' },
     keys: ['unprotected_vms_v1'],
     build: (ctx) => {
@@ -1951,7 +1953,7 @@ function profileDetail(ctx, p) {
 
 const NDB_SECTIONS = [
   {
-    id: 'ndb.info', chapter: 'ndb', kind: 'kv',
+    id: 'ndb.info', chapter: 'ndb', kind: 'kv', defaultEnabled: false,
     title: { fr: 'Informations NDB', en: 'NDB Information' },
     keys: ['ndb_clusters', 'ndb_databases', 'ndb_db_servers'],
     build: (ctx) => {
@@ -1971,7 +1973,7 @@ const NDB_SECTIONS = [
     },
   },
   {
-    id: 'ndb.clusters', chapter: 'ndb', kind: 'table',
+    id: 'ndb.clusters', chapter: 'ndb', kind: 'table', defaultEnabled: false,
     title: { fr: 'Clusters NDB', en: 'NDB Clusters' },
     keys: ['ndb_clusters'],
     build: (ctx) => {
@@ -1990,7 +1992,7 @@ const NDB_SECTIONS = [
     },
   },
   {
-    id: 'ndb.networks', chapter: 'ndb', kind: 'table',
+    id: 'ndb.networks', chapter: 'ndb', kind: 'table', defaultEnabled: false,
     title: { fr: 'Réseaux NDB', en: 'NDB Networks' },
     keys: ['ndb_networks'],
     build: (ctx) => {
@@ -2010,7 +2012,7 @@ const NDB_SECTIONS = [
     },
   },
   {
-    id: 'ndb.profiles', chapter: 'ndb', kind: 'table',
+    id: 'ndb.profiles', chapter: 'ndb', kind: 'table', defaultEnabled: false,
     title: { fr: 'Profils NDB', en: 'NDB Profiles' },
     keys: ['ndb_profiles'],
     build: (ctx) => {
@@ -2026,7 +2028,7 @@ const NDB_SECTIONS = [
     },
   },
   {
-    id: 'ndb.slas', chapter: 'ndb', kind: 'table',
+    id: 'ndb.slas', chapter: 'ndb', kind: 'table', defaultEnabled: false,
     title: { fr: 'SLA NDB', en: 'NDB SLAs' },
     keys: ['ndb_slas'],
     build: (ctx) => {
@@ -2044,7 +2046,7 @@ const NDB_SECTIONS = [
     },
   },
   {
-    id: 'ndb.timemachines', chapter: 'ndb', kind: 'table',
+    id: 'ndb.timemachines', chapter: 'ndb', kind: 'table', defaultEnabled: false,
     title: { fr: 'Time machines NDB', en: 'NDB Time Machines' },
     keys: ['ndb_time_machines'],
     build: (ctx) => {

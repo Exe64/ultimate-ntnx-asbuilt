@@ -12,7 +12,7 @@ const L = {
     section: 'Section', perimeter: 'Périmètre', added: 'Ajouts', removed: 'Suppressions', changed: 'Modifications',
     addedRow: 'Ligne ajoutée', removedRow: 'Ligne supprimée', state: 'État de la section', collected: 'Collectée',
     clusters: 'Clusters', clusterAdded: 'Cluster ajouté', clusterRemoved: 'Cluster retiré', present: 'Présent', absent: 'Absent',
-    none: 'Aucun écart entre les deux collectes.', pc: 'Prism Central', ndb: 'NDB', cluster: 'Cluster',
+    none: 'Aucun écart entre les deux collectes.', pc: 'Prism Central', files: 'Nutanix Files', ndb: 'NDB', cluster: 'Cluster',
     collectedOn: 'collectée le', app: 'version', scopeEmpty: '—', colon: ' : ',
   },
   en: {
@@ -21,7 +21,7 @@ const L = {
     section: 'Section', perimeter: 'Scope', added: 'Added', removed: 'Removed', changed: 'Changed',
     addedRow: 'Row added', removedRow: 'Row removed', state: 'Section state', collected: 'Collected',
     clusters: 'Clusters', clusterAdded: 'Cluster added', clusterRemoved: 'Cluster removed', present: 'Present', absent: 'Absent',
-    none: 'No change between the two collections.', pc: 'Prism Central', ndb: 'NDB', cluster: 'Cluster',
+    none: 'No change between the two collections.', pc: 'Prism Central', files: 'Nutanix Files', ndb: 'NDB', cluster: 'Cluster',
     collectedOn: 'collected on', app: 'version', scopeEmpty: '—', colon: ': ',
   },
 };
@@ -141,7 +141,7 @@ export function compareCollections(before, after, { lang = 'fr', catalog = SECTI
   const own = (m, scope, ref) => m.sections.filter(s => s.scope === scope && (scope !== 'cluster' || s.clusterRef === ref));
   const pcA = own(ma, 'pc'), pcB = own(mb, 'pc');
   // Le chapitre NDB (plan #24) est de niveau document, mais ne décrit pas le Prism Central.
-  for (const sb of pcB) compare(pcA.find(s => s.id === sb.id), sb, sb.chapter === 'ndb' ? t.ndb : t.pc);
+  for (const sb of pcB) compare(pcA.find(s => s.id === sb.id), sb, t[sb.chapter] || t.pc);
   for (const [x, c] of paired) {
     const sa = own(ma, 'cluster', x.ref);
     for (const sb of own(mb, 'cluster', c.ref)) compare(sa.find(s => s.id === sb.id), sb, `${t.cluster} ${c.name || '—'}`);

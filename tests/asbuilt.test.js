@@ -148,15 +148,21 @@ test('collecte sur un Prism auto-signé → bundle → .docx', async () => {
     expect(cells('pc.images')).toEqual([['ubuntu-24.04', 'DISK_IMAGE', '4.00 Go', 'Gondor']]);
     expect(cells('pc.flow')).toEqual([['web-app', 'APPLICATION', 'ENFORCE', null]]);
     // Plan #24 : Files détaillé. Le PC donne partages, snapshots, réplication et quotas ; le PE (vfilers) le reste.
-    expect(cells('pc.files')).toEqual([['files01', '5.1', 'Gondor', 3, 4, '12.00 Go', 2]]);
-    expect(cells('pc.filesnet')).toEqual([['files01', '10.0.1.11, 10.0.1.12, 10.0.1.13 gw 10.0.1.1', '10.0.0.71 gw 10.0.0.1', '10.0.0.2', 'pool.ntp.org', 'gondor.local']]);
-    expect(cells('pc.filesshares')).toEqual([
+    // Plan #28 : Files a son chapitre, décoché par défaut ; on lit le document toutes sections cochées.
+    const all = buildAsBuiltModel({ bundle, lang: 'fr', enabled: null });
+    const fcells = (id) => all.sections.find(x => x.id === id).rows.map(r => r.cells);
+    expect(sheet.some(x => x.chapter === 'files')).toBe(false);
+    expect(all.sections.filter(x => x.chapter === 'files').map(x => x.id)).toEqual(['pc.files', 'pc.filesnet', 'pc.filesshares', 'pc.filessnapshots', 'pc.filesreplication', 'pc.filesquotas']);
+    expect(all.chapters.map(c => c.id)).toEqual(['intro', 'pc', 'sec', 'files', 'ndb', 'env', 'host', 'cfg', 'annex']);
+    expect(fcells('pc.files')).toEqual([['files01', '5.1', 'Gondor', 3, 4, '12.00 Go', 2]]);
+    expect(fcells('pc.filesnet')).toEqual([['files01', '10.0.1.11, 10.0.1.12, 10.0.1.13 gw 10.0.1.1', '10.0.0.71 gw 10.0.0.1', '10.0.0.2', 'pool.ntp.org', 'gondor.local']]);
+    expect(fcells('pc.filesshares')).toEqual([
       ['users', 'files01', 'SMB, NFS', 'Répertoires personnels', '500.00 Go', 'Oui', 'Oui', 'Oui'],
       ['exports', 'files01', 'NFS', 'Standard', null, null, 'Non', null],
     ]);
-    expect(cells('pc.filessnapshots')).toEqual([['files01', 'Hebdomadaire', '1, 5', 4]]);
-    expect(cells('pc.filesreplication')).toEqual([['users-dr', 'Smart DR', 'files01', 'fs-remote', '10 min', '/users', 'Activée']]);
-    const files = buildAsBuiltModel({ bundle, lang: 'fr', enabled: null }).sections.find(x => x.id === 'pc.filesquotas');
+    expect(fcells('pc.filessnapshots')).toEqual([['files01', 'Hebdomadaire', '1, 5', 4]]);
+    expect(fcells('pc.filesreplication')).toEqual([['users-dr', 'Smart DR', 'files01', 'fs-remote', '10 min', '/users', 'Activée']]);
+    const files = all.sections.find(x => x.id === 'pc.filesquotas');
     expect(files.rows.map(r => r.cells)).toEqual([['files01', 'users', 'GONDOR\\boromir', 'Utilisateur', '10.00 Go', 'Stricte']]);
     expect(sheet.some(x => x.id === 'pc.filesquotas')).toBe(false);   // décochée par défaut
     // Ni les identifiants AD du PE, ni les ACL de partage, ni les e-mails de notification.
@@ -212,9 +218,11 @@ test('PC seul : le document se passe du Prism Element', async () => {
     expect(cells('pc.recoveryplans')).toEqual([['RP-Gondor', 'Gondor', 'Prism Central distant', null]]);
     expect(cells('sec.directories')).toContainEqual(['adfs', 'SAML', null, 'https://adfs.gondor.local/metadata', null]);
     // Files sans PE (plan #24) : le PC donne serveurs et partages ; version, FSVM, réseau et AD attendent le PE.
-    expect(cells('pc.files')).toEqual([['files01', null, null, null, null, null, 2]]);
-    expect(get('pc.filesnet').emptyText).toBe('Non collecté — disponible avec les identifiants Prism Element');
-    expect(cells('pc.filesshares').length).toBe(2);
+    const all = buildAsBuiltModel({ bundle, lang: 'fr', enabled: null }).sections;
+    const fget = (id) => all.find(x => x.id === id);
+    expect(fget('pc.files').rows.map(r => r.cells)).toEqual([['files01', null, null, null, null, null, 2]]);
+    expect(fget('pc.filesnet').emptyText).toBe('Non collecté — disponible avec les identifiants Prism Element');
+    expect(fget('pc.filesshares').rows.length).toBe(2);
 
     const view = normalizeCluster(bundle.clusters[0]);
     expect(view.nccVersion).toBe('5.1.0');
@@ -225,10 +233,10 @@ test('PC seul : le document se passe du Prism Element', async () => {
 
     // Plan #18 : réseau, placement et démarrage des VM, matériel, accès, sauvegarde, LCM.
     expect(JSON.stringify(bundle)).not.toMatch(/k-community|k-engine|k-client/);
-    // Sections décochées par défaut (traps SNMP, droits d'accès) : lues sur le modèle complet.
+    // Lues sur le modèle complet, toutes sections cochées.
     const every = buildAsBuiltModel({ bundle, lang: 'fr', enabled: null }).sections;
     const allCells = (id) => every.find(x => x.id === id).rows.map(r => r.cells);
-    expect(get('cfg.snmptraps')).toBeUndefined();
+    expect(get('cfg.snmptraps')).toBeDefined();   // plan #28 : cochée par défaut
     expect(cells('cfg.bonds')).toEqual([['br0-up', 'gondor-1', 'vs0', 'Balance-TCP (LACP)', 'Négocié', 'eth0 (25G)']]);
     expect(cells('cfg.segments')).toEqual([['backplane', 'Backplane', 3000, 9000, 'eth2']]);
     expect(allCells('cfg.snmptraps')).toEqual([['Trap', 'nms — 10.0.0.30', 162, 'UDP', 'V3', 'snmpuser'], ['Écoute', null, 161, 'UDP', null, null]]);
@@ -244,11 +252,11 @@ test('PC seul : le document se passe du Prism Element', async () => {
     expect(cells('pc.backup')).toEqual([['Cluster', 'Rohan', '2026-11-27', 'Active']]);
     expect(kv('pc.lcm')).toMatchObject({ 'Version LCM': '3.1', 'Source des mises à jour': 'https://download.nutanix.com/lcm/2.0', Connectivité: 'Site connecté', 'Inventaire automatique': 'Oui, 03:00' });
     expect(allCells('sec.authz')).toEqual([['ops-admins', 'role-ops', 0, 1, null], ['1 politique(s) système', null, null, null, null]]);
-    expect(SECTIONS.find(x => x.id === 'sec.authz').defaultEnabled).toBe(false);
+    expect(SECTIONS.find(x => x.id === 'sec.authz').defaultEnabled).toBeUndefined();   // plan #28 : cochée par défaut
 
-    // Plan #19 : sections de contexte (décochées par défaut) ; secrets et textes longs écartés.
+    // Plan #19 : sections de contexte du PC décochées par défaut (Sécurité et Configuration cochées depuis le plan #28) ; secrets et textes longs écartés.
     expect(JSON.stringify(bundle)).not.toMatch(/k-iscsi|k-longtext/);
-    for (const id of ['pc.storagepolicies', 'pc.alertpolicies', 'pc.fvn', 'pc.catalog', 'pc.iscsi', 'sec.stig', 'sec.stigfailed', 'cfg.remotesupport', 'cfg.unprotected']) {
+    for (const id of ['pc.storagepolicies', 'pc.alertpolicies', 'pc.fvn', 'pc.catalog', 'pc.iscsi']) {
       expect(get(id)).toBeUndefined();
     }
     expect(allCells('pc.storagepolicies')).toEqual([['gold-storage', 'App: SQL', 'POSTPROCESS', 'ENABLED', 5000, 'THREE']]);
@@ -396,4 +404,12 @@ test('le délai par appel se règle par ASBUILT_TIMEOUT_S, 60 s sinon', () => {
   expect(timeout('180')).toBe(180000);
   expect(timeout('abc')).toBe(60000);
   expect(timeout('0')).toBe(60000);
+});
+
+// Plan #28 : Files et NDB décochés par défaut ; Configuration Nutanix et Sécurité et accès entièrement cochées.
+test('sections cochées par défaut, chapitre par chapitre', () => {
+  const off = (ch) => SECTIONS.filter(s => s.chapter === ch && s.defaultEnabled === false).length;
+  const all = (ch) => SECTIONS.filter(s => s.chapter === ch).length;
+  for (const ch of ['files', 'ndb']) expect(off(ch)).toBe(all(ch));
+  for (const ch of ['cfg', 'sec']) expect(off(ch)).toBe(0);
 });

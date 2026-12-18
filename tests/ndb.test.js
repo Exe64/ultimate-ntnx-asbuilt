@@ -64,16 +64,18 @@ test('NDB : étape passée → toutes les clés lues et vides', () => {
 // collecte d'avant le plan.
 
 const TEMPLATE = fs.readFileSync(path.resolve(import.meta.dir, '../assets/asbuilt-default.docx'));
-const NDB_IDS = ['ndb.info', 'ndb.clusters', 'ndb.networks', 'ndb.profiles', 'ndb.slas', 'ndb.timemachines'];
+const NDB_IDS = ['ndb.info', 'ndb.clusters', 'ndb.networks', 'ndb.profiles', 'ndb.slas', 'ndb.timemachines', 'ndb.databases', 'ndb.dbservers'];
 
 test('NDB : le chapitre du document', async () => {
   const ndb = startFakeNdb();
   try {
     const bundle = { ...structuredClone(fixtureBundle), ndb: await collectNdb({ ndbHost: ndb.host, ndbUser: 'admin', ndbPass: 'secret' }) };
-    const model = buildAsBuiltModel({ bundle, lang: 'fr' });
+    // Plan #28 : chapitre décoché par défaut, lu toutes sections cochées.
+    expect(buildAsBuiltModel({ bundle, lang: 'fr' }).sections.some(x => x.chapter === 'ndb')).toBe(false);
+    const model = buildAsBuiltModel({ bundle, lang: 'fr', enabled: null });
     const get = (id) => model.sections.find(x => x.id === id);
     const cells = (id) => get(id).rows.map(r => r.cells);
-    expect(model.sections.filter(x => x.chapter === 'ndb').map(x => x.id)).toEqual(NDB_IDS);   // bases et serveurs décochés
+    expect(model.sections.filter(x => x.chapter === 'ndb').map(x => x.id)).toEqual(NDB_IDS);
     expect(Object.fromEntries(get('ndb.info').rows.map(r => [r.label, r.value]))).toEqual({
       Adresse: ndb.host, 'Version (agents des serveurs de bases)': '2.9', 'Clusters Nutanix': 1, 'Bases de données': 1, 'Serveurs de bases': 1,
     });
@@ -92,7 +94,7 @@ test('NDB : le chapitre du document', async () => {
     expect(allCells('ndb.dbservers')).toEqual([['pg-01', '10.0.2.50', 'PostgreSQL', '15.4', 'Rocky Linux 9.4', 'Gondor', 'UP']]);
     expect(model.collection.map(c => c.target)).toContain(ndb.host);
 
-    const en = buildAsBuiltModel({ bundle, lang: 'en' });
+    const en = buildAsBuiltModel({ bundle, lang: 'en', enabled: null });
     const xml = await (await JSZip.loadAsync(await generateAsBuiltDocx(docx, en, { template: TEMPLATE, outputType: 'nodebuffer', lang: 'en' })))
       .file('word/document.xml').async('string');
     for (const s of ['Nutanix Database Service', 'NDB Time Machines', 'every 30 min', 'pg-sales_TM']) expect(xml).toContain(s);
@@ -100,10 +102,10 @@ test('NDB : le chapitre du document', async () => {
 });
 
 test('NDB : étape passée → « Non configuré » ; collecte d\'avant le plan → « Non collecté »', () => {
-  const skipped = buildAsBuiltModel({ bundle: { ...structuredClone(fixtureBundle), ndb: skippedNdb() }, lang: 'fr' }).sections.filter(x => x.chapter === 'ndb');
+  const skipped = buildAsBuiltModel({ bundle: { ...structuredClone(fixtureBundle), ndb: skippedNdb() }, lang: 'fr', enabled: null }).sections.filter(x => x.chapter === 'ndb');
   expect(skipped.find(x => x.id === 'ndb.info').empty).toBe(true);
   for (const s of skipped.filter(x => x.id !== 'ndb.info')) expect(s.emptyText).toBe('Non configuré');
-  const old = buildAsBuiltModel({ bundle: structuredClone(fixtureBundle), lang: 'fr' }).sections.filter(x => x.chapter === 'ndb');
+  const old = buildAsBuiltModel({ bundle: structuredClone(fixtureBundle), lang: 'fr', enabled: null }).sections.filter(x => x.chapter === 'ndb');
   for (const s of old) expect(s.emptyText).toMatch(/^Non collecté/);
 });
 
