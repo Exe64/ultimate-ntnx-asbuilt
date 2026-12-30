@@ -1,7 +1,7 @@
 # Roadmap Ultimate As-Built
 
 > Backlog actif. L'historique détaillé est archivé dans `_archives/`.
-> Dernière mise à jour : 2026-12-18.
+> Dernière mise à jour : 2026-12-30.
 
 ## Contexte
 
@@ -15,6 +15,8 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
 
 - **[Issue: #26] `#26` — Déploiement Windows compatible EDR** 🟢 high · L — Exe portable mis en avant, puis MSI WiX par utilisateur sans powershell.exe, reg.exe ni schtasks.exe.
   [`26-deploiement-windows-edr.md`](26-deploiement-windows-edr.md)
+- **[Issue: #29] `#29` — Retours de test terrain** 🟢 high · L — Champs vides corrigés (compression, politiques de protection, Files), doublons supprimés (comptes, bonds), syslog du PC, règles Flow et overlays des VPC ajoutés.
+  [`29-retours-test-terrain.md`](29-retours-test-terrain.md)
 - **[Issue: #28] `#28` — Chapitre Nutanix Files et sections cochées par défaut** 🟢 medium · S — Files dans son chapitre avant NDB ; Files et NDB décochés, Configuration et Sécurité entièrement cochées.
   [`28-chapitre-files-et-defauts.md`](28-chapitre-files-et-defauts.md)
 - **[Issue: #15] `#15` — Sauvegarde automatique avant une mise à jour** 🟢 medium · M — La collecte et les saisies survivent au redémarrage d'une mise à jour.
