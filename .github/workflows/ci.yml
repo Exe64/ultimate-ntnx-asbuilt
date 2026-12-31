@@ -40,7 +40,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       # SignPath expects the download pages to point at the code signing policy.
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --notes "[Code signing policy](https://github.com/$GITHUB_REPOSITORY#code-signing-policy) - this release is not signed yet. Windows workstation with an EDR? Take \`ultimate-asbuilt-windows-x64.exe\`, which installs nothing (the Setup runs PowerShell and reg.exe, which EDRs block)."
+      # Not "latest" yet (#30): the Windows job marks it once its files are attached. Until then
+      # releases/latest stays the previous release, which the Windows build reads to make the
+      # delta patch, and which the updater and the site's download links can still be served from.
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --latest=false --generate-notes --notes "[Code signing policy](https://github.com/$GITHUB_REPOSITORY#code-signing-policy) - this release is not signed yet. Windows workstation with an EDR? Take \`ultimate-asbuilt-windows-x64.exe\`, which installs nothing (the Setup runs PowerShell and reg.exe, which EDRs block)."
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -249,6 +252,12 @@ jobs:
           shopt -s extglob
           gh release upload "$TAG" artifacts/!(*-update.json|*-update-v2.json) --clobber
           gh release upload "$TAG" artifacts/*-update*.json --clobber
+          # The release is complete: it becomes "latest" (#30), unless a higher version is already
+          # published (a rebuild by hand of an older release must not take over).
+          newest=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName -q '.[].tagName' | tr -d '\r' | sort -V | tail -1)
+          # Should still be the previous release here: if it is already $TAG, --latest=false was not honoured.
+          echo "latest so far: $(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name), newest published: $newest"
+          if [ "$TAG" = "$newest" ]; then gh release edit "$TAG" --latest; else echo "$TAG is not the newest release: not marked latest"; fi
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag || github.ref_name }}
