@@ -74,7 +74,7 @@ de patch pour les v0.3.1 et v0.3.2.
 | Moment où la release devient « latest » | À la fin du job Windows, après l'envoi de `update.json` | Tant que les fichiers de mise à jour manquent, « latest » doit rester la version précédente : le build y trouve de quoi faire le différentiel, et les applications installées un manifeste complet |
 | Rebuild manuel (`workflow_dispatch` avec `release_tag`) | Marquée « latest » seulement si son tag est la version la plus haute publiée | Décision du 2026-12-31. Un rebuild après un job en échec marque bien la nouvelle release ; reconstruire une ancienne release ne détrône pas la dernière |
 | Échec du job Windows | La release reste publiée sans être « latest » jusqu'à la relance du job | Contrepartie acceptée : téléchargements et mises à jour restent sur la version précédente, complète |
-| Constat de « latest » avant marquage | Une ligne du journal du job Windows dit quelle release est « latest » juste avant le marquage | Un rapport ouvert chez GitHub CLI (cli/cli#10695) décrit des dépôts où `--latest=false` est ignoré quand aucune release n'a jamais été marquée explicitement. La vérification contradictoire l'écarte pour ce dépôt (documentation de l'API et trois dépôts publics dans la même configuration), sans preuve directe ici : la ligne tranchera à la prochaine release |
+| Constat de « latest » avant marquage | Une ligne du journal du job Windows dit quelle release est « latest » juste avant le marquage | Un rapport ouvert chez GitHub CLI (cli/cli#10695) décrit des dépôts où `--latest=false` est ignoré quand aucune release n'a jamais été marquée explicitement. La vérification contradictoire l'écarte pour ce dépôt (documentation de l'API et trois dépôts publics dans la même configuration), sans preuve directe ici : la ligne tranchera à la prochaine release. Par précaution, la v0.7.0 a été marquée explicitement le 2026-12-31 (`gh release edit v0.7.0 --latest`), ce qui sort le dépôt du cas décrit par ce rapport |
 | Sauts de ligne Windows | `tr -d '\r'` avant le tri des tags | Si `gh` rendait des fins de ligne CRLF sur le runner Windows, la comparaison ne serait jamais vraie et aucune release ne serait marquée |
 | Validation | À la prochaine release | Décision du 2026-12-31. L'effet ne s'observe que sur une vraie release ; pas de release sans changement fonctionnel |
 
@@ -143,7 +143,7 @@ gh run view "$(gh run list --branch "$TAG" --limit 1 --json databaseId -q '.[0].
 | 2026-12-31 | Vérificateur indépendant : T1 à T3 rejoués, syntaxe bash des deux scripts modifiés, lignes ajoutées sous `bash -eo pipefail` avec un faux `gh` | T1 à T3 ; un seul appel à `edit --latest` pour le tag le plus haut, aucun sinon, pas d'arrêt | T1 à T3 PASS ; `bash -n` 0 ; tag le plus haut : un appel ; tag ancien, liste vide, tag absent : aucun appel, code 0. T4 et T5 non jouables | ✅ PASS |
 | 2026-12-31 | Relecture contradictoire du changement, puis vérification des constats | Aucun défaut | 2 constats. Réfuté : `--latest=false` ignoré faute de marque explicite sur la v0.7.0 (documentation et trois dépôts publics disent l'inverse ; non prouvé sur ce dépôt). Confirmé (mineur) : une release non marquée ne laissait aucune trace dans le journal | ❌ → corrigé |
 | 2026-12-31 | T6 (exécuteur), après ajout du message, de la ligne « latest so far » et de `tr -d '\r'` | Voir T6 | Tag le plus haut : 1 appel, LF comme CRLF ; tag ancien : 0 appel et message ; liste vide : 0 appel, code 0 ; `gh release list` en échec : code 1 | ✅ PASS |
-| — | T4 | Run de `main` vert | À jouer après le push | ⏳ |
+| 2026-12-31 | T4 (exécuteur), après le push de `9ff2c57` et `9a69e2d` | Run de `main` vert | Run 53008215439 : `test` success, `release` et `desktop-windows` skipped | ✅ PASS |
 | — | T5 | `.patch` attaché, « latest so far » = release précédente | À jouer à la prochaine release | ⏳ |
 
 ## Journal de session
@@ -152,4 +152,6 @@ gh run view "$(gh run list --branch "$TAG" --limit 1 --json databaseId -q '.[0].
 - ✅ Fait : cause établie sur les journaux de CI de cinq releases ; cadrage, issue #30 et plan créés.
 - ✅ Fait : étape 1 (`ci.yml`, deux endroits). Contrôles statiques, vérificateur indépendant PASS, relecture
   contradictoire : un constat mineur corrigé, un risque écarté mais non prouvé sur ce dépôt (voir décisions).
-- 📋 Prochain : commit et push (T4), puis T5 à la prochaine release. Le plan reste ouvert d'ici là.
+- ✅ Fait : commits `9ff2c57` (ci) et `9a69e2d` (plan) poussés sur `main`, T4 PASS. v0.7.0 marquée « latest »
+  explicitement (elle l'était déjà de fait).
+- 📋 Prochain : T5 à la prochaine release, puis ✅ Validation. Le plan reste ouvert d'ici là.
