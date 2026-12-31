@@ -380,7 +380,8 @@ const PC_SECTIONS = [
     title: { fr: 'Comptes, rôles et annuaires', en: 'Accounts, Roles and Directories' },
     keys: ['v4_users', 'v4_directory_services', 'v4_user_groups'],
     build: (ctx) => {
-      const users = ctx.pc.list('v4_users');
+      // Plan #29 : les comptes locaux ont leur tableau (`sec.localusers`) ; ici, ceux des annuaires.
+      const users = ctx.pc.list('v4_users').filter(u => u.userType && !LOCAL_USER_TYPES.includes(u.userType));
       const dirs  = ctx.pc.list('v4_directory_services');
       const groups = ctx.pc.list('v4_user_groups');
       if (!users.length && !dirs.length && !groups.length) return null;

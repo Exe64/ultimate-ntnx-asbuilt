@@ -170,6 +170,11 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
         { displayName: 'ops-admins', role: 'role-ops', identities: [{}], entities: [{}], isSystemDefined: false, assignedUsersCount: 0, assignedUserGroupsCount: 1, authorizationPolicyType: 'USER_DEFINED', clientName: 'k-client' },
         { displayName: 'Super Admin', isSystemDefined: true },
       ] });
+      // Plan #29 : un compte local et un compte d'annuaire (iam v4 : LOCAL, LDAP, SAML, SERVICE_ACCOUNT…).
+      if (pathname.endsWith('/authn/users')) return Response.json({ data: [
+        { username: 'admin', userType: 'LOCAL', status: 'ACTIVE', displayName: 'Administrateur' },
+        { username: 'gandalf@gondor.local', userType: 'LDAP', status: 'ACTIVE' },
+      ] });
       if (pathname.endsWith('/authn/user-groups')) return Response.json({ data: [{ name: 'ops', groupType: 'LDAP', distinguishedName: 'CN=ops,DC=gondor,DC=local' }] });
       if (pathname.endsWith('/lifecycle/v4.0/resources/config')) return Response.json({ data: {
         url: 'https://download.nutanix.com/lcm/2.0', isAutoInventoryEnabled: true, autoInventorySchedule: '03:00', version: '3.1', connectivityType: 'CONNECTED_SITE', isHttpsEnabled: true,

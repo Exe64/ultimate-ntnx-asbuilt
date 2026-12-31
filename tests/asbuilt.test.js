@@ -299,6 +299,9 @@ test('PC seul : le document se passe du Prism Element', async () => {
     // Witness : activé par défaut ; sans PE, il dit pourquoi il manque.
     expect(get('cfg.witness').emptyText).toBe('Non collecté — disponible avec les identifiants Prism Element');
     expect(cells('pc.identity')).toContainEqual(['Groupe', 'ops', 'CN=ops,DC=gondor,DC=local', 'LDAP']);
+    // Plan #29 : un compte local n'est dit qu'une fois, dans « Comptes locaux ».
+    expect(cells('pc.identity').filter(r => r[0] === 'Utilisateur')).toEqual([['Utilisateur', 'gandalf@gondor.local', 'LDAP', 'Actif']]);
+    expect(cells('sec.localusers')).toEqual([['admin', 'Administrateur', 'Local', 'Actif']]);
 
     // Ce que seul le PE expose dit pourquoi il manque, au lieu de passer pour « Non configuré ».
     for (const id of ['cfg.ha', 'cfg.auth', 'cfg.dataprotection']) {
