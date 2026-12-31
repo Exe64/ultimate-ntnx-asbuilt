@@ -10,6 +10,7 @@ import { buildAsBuiltModel } from '../engine/asbuilt/asBuiltModel';
 import { normalizeCluster } from '../engine/asbuilt/normalize';
 import { generateAsBuiltDocx } from '../engine/asbuilt/exportAsBuiltDocx';
 import { cleanModel } from '../web/clean';
+import { compareCollections } from '../engine/asbuilt/compare';
 import { SECTIONS } from '../engine/asbuilt/sections';
 import { withDiagrams, renderDiagram } from '../web/diagrams';
 import * as lab from './fixtures/lab';
@@ -159,24 +160,42 @@ test('collecte sur un Prism auto-signé → bundle → .docx', async () => {
     expect(peKv('cfg.remotesupport')).toEqual({ 'Activé': 'Non', 'État du tunnel': 'DISCONNECTED' });
     expect(peAll.find(x => x.id === 'cfg.unprotected').rows.map(r => r.cells)).toEqual([['app-01', 'gondor-1', 'on']]);
     expect(cells('pc.images')).toEqual([['ubuntu-24.04', 'DISK_IMAGE', '4.00 Go', 'Gondor']]);
-    expect(cells('pc.flow')).toEqual([['web-app', 'APPLICATION', 'ENFORCE', null], ['prod-dev', 'ISOLATION', 'MONITOR', null]]);
+    expect(cells('pc.flow')).toEqual([['web-app', 'APPLICATION', 'ENFORCE', null], ['prod-dev', 'ISOLATION', 'MONITOR', null], ['zone-dmz', 'ZONE', 'ENFORCE', null]]);
     // Plan #29 : règles Flow, une ligne par flux ; section décochée, politiques livrées avec Flow exclues.
     expect(sheet.some(x => x.id === 'pc.flowrules')).toBe(false);
     const rules = (b, lang = 'fr') => buildAsBuiltModel({ bundle: b, lang, enabled: null }).sections.find(x => x.id === 'pc.flowrules');
     expect(rules(bundle).rows.map(r => r.cells)).toEqual([
-      ['web-app', 'Entrant', 'App: SQL', 'bureaux, ag-unknown', 'web, TCP 8000-8080'],
-      ['web-app', 'Entrant', 'App: SQL', '10.0.5.0/24', 'UDP 53, ICMP, ICMP 8/0'],
-      ['web-app', 'Sortant', 'vdi', 'Tout', 'Tous'],
-      ['web-app', 'Intra-groupe (refusé)', 'App: SQL', null, null],
+      ['web-app', 'Entrant', 'bureaux, ag-unknown', 'App: SQL', 'web, TCP 8000-8080'],
+      ['web-app', 'Entrant', '10.0.5.0/24', 'App: SQL', 'UDP 53, ICMP, ICMP 8/0, ICMP */3'],
+      ['web-app', 'Sortant', 'Tout', 'vdi', 'Tous'],
+      ['web-app', 'Intra-groupe (refusé)', null, 'App: SQL', null],
       ['prod-dev', 'Isolation', 'App: SQL', 'App: AD', null],
+      // Règles Flex : un refus ne se lit pas comme un flux autorisé ; portée IP et priorité dites, la
+      // priorité la plus petite en tête.
+      ['zone-dmz', 'Sortant (autorisé, IPv6, priorité 10)', 'vdi → Tout', null, 'Tous'],
+      ['zone-dmz', 'Entrant (refusé, IPv4, priorité 20)', 'Tout → vdi', 'vdi', 'TCP 22'],
     ]);
-    expect(rules(bundle, 'en').columns).toEqual(['Policy', 'Direction', 'Secured Entities', 'Source or Destination', 'Services']);
-    expect(rules(bundle, 'en').rows.map(r => r.cells.slice(1)).slice(2, 4)).toEqual([['Outbound', 'vdi', 'All', 'All'], ['Intra-group (denied)', 'App: SQL', null, null]]);
+    expect(rules(bundle, 'en').rows.at(-1).cells).toEqual(['zone-dmz', 'Inbound (denied, IPv4, priority 20)', 'All → vdi', 'vdi', 'TCP 22']);
+    const pols = (f) => ({ ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, v4_network_security_policies: { data: bundle.pc.data.v4_network_security_policies.data.map(f) } } } });
+    // Revue du plan #29 : un groupe connu de sa liste se dit sans note ; liste non lue, l'identifiant sort et le tableau le dit.
+    expect(rules(bundle).note).toBeNull();
+    const { v4_address_groups, v4_service_groups, v4_entity_groups, ...ungrouped } = bundle.pc.data;
+    const blind = rules({ ...bundle, pc: { ...bundle.pc, data: { ...ungrouped, v4_service_groups } } });
+    expect(blind.rows[0].cells).toEqual(['web-app', 'Entrant', 'ag-1, ag-unknown', 'App: SQL', 'web, TCP 8000-8080']);
+    expect(blind.note).toBe('Groupes désignés par leur identifiant : liste non lue (v4_address_groups, v4_entity_groups).');
+    // Rapport d'écarts avec une collecte d'avant les groupes : mêmes règles, aucun écart ; et une règle
+    // retirée se dit seule, sans faire passer ses voisines pour modifiées.
+    const flowDiff = (a, b) => compareCollections({ bundle: a }, { bundle: b }, { lang: 'fr' }).model.sections.find(x => x.id === 'pc.flowrules')?.rows.map(r => r.cells);
+    expect(flowDiff({ ...bundle, pc: { ...bundle.pc, data: ungrouped } }, bundle)).toBeUndefined();
+    const twin = (list) => pols(p => (p.name !== 'web-app' ? p : { ...p, rules: list.map(port => ({ type: 'APPLICATION', spec: { securedGroupCategoryReferences: ['cat-sql'], srcAllowSpec: 'ALL', tcpServices: [{ startPort: port, endPort: port }] } })) }));
+    expect(flowDiff(twin([22, 443, 3389]), twin([3389, 443, 22]))).toBeUndefined();
+    expect(flowDiff(twin([22, 443, 3389]), twin([443, 3389]))).toEqual([['web-app · Entrant · Tout · App: SQL · TCP 22', 'Ligne supprimée', null, null]]);
+    expect(rules(bundle, 'en').columns).toEqual(['Policy', 'Direction', 'Source or Destination', 'Secured Entities', 'Services']);
+    expect(rules(bundle, 'en').rows.map(r => r.cells.slice(1)).slice(2, 4)).toEqual([['Outbound', 'All', 'vdi', 'All'], ['Intra-group (denied)', null, 'App: SQL', null]]);
     // Des groupes, seuls l'identifiant et le nom sont gardés.
     expect(bundle.pc.data.v4_address_groups.data).toEqual([{ extId: 'ag-1', name: 'bureaux' }]);
     expect(JSON.stringify(bundle)).not.toMatch(/k-creator/);
     // Une liste de politiques sans leurs règles : « Non collecté », pas « Non configuré » ; des politiques sans règle : « Non configuré ».
-    const pols = (f) => ({ ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, v4_network_security_policies: { data: bundle.pc.data.v4_network_security_policies.data.map(f) } } } });
     expect(rules(pols(({ rules: _, ...p }) => p)).emptyText).toBe('Non collecté — règles absentes de la liste des politiques');
     expect(rules(pols(p => ({ ...p, rules: [] }))).emptyText).toBe('Non configuré');
     // Plan #24 : Files détaillé. Le PC donne partages, snapshots, réplication et quotas ; le PE (vfilers) le reste.
@@ -382,25 +401,40 @@ test('Flow Virtual Networking : interrogé seulement avec des VPC, sans secret',
     // Plan #29 : un VPC dit sa sortie et son DNS ; ses overlays suivent, rattachés par `vpcReference`.
     const of = (b, id, lang = 'fr') => buildAsBuiltModel({ bundle: b, lang }).sections.find(x => x.id === id);
     expect(of(bundle, 'pc.vpcs').rows.map(r => r.cells)).toEqual([
-      ['vpc-prod', 'REGULAR', 'ext-nat', '203.0.113.5', '10.1.0.0/16', '10.0.0.2', null],
-      ['vpc-dev', null, null, null, null, null, null],
+      // Une adresse externe n'est dite SNAT que si son sous-réseau a le NAT ; sous-réseau non lu : adresse nue.
+      ['vpc-prod', 'REGULAR', 'ext-nat, ext-routed', '203.0.113.5 (SNAT), 198.51.100.7 (sans NAT)', '10.1.0.0/16, fd00::/48', '10.0.0.2', null],
+      ['vpc-dev', null, 'sub-gone', '192.0.2.9', null, null, null],
     ]);
+    expect(of(bundle, 'pc.vpcs', 'en').rows[0].cells[3]).toBe('203.0.113.5 (SNAT), 198.51.100.7 (no NAT)');
+    expect(of(bundle, 'pc.vpcs', 'en').columns[3]).toBe('External IPs');
     expect(of(bundle, 'pc.vpcsubnets').rows.map(r => r.cells)).toEqual([
-      ['vpc-prod', 'app', '10.1.2.0/24', '10.1.2.1', null, null],
+      ['vpc-dev', 'transit', null, null, null, null],
+      // Double pile : les deux familles, lues dans la même entrée.
+      ['vpc-prod', 'app', '10.1.2.0/24, fd00:1::/64', '10.1.2.1, fd00:1::1', null, null],
       ['vpc-prod', 'web', '10.1.1.0/24', '10.1.1.1', '10.1.1.10 – 10.1.1.99, 10.1.1.150 – 10.1.1.199', '10.1.0.2'],
     ]);
     expect(of(bundle, 'pc.vpcsubnets', 'en').columns).toEqual(['VPC', 'Subnet', 'Network', 'Gateway', 'DHCP Pools', 'DNS']);
     const order = buildAsBuiltModel({ bundle, lang: 'fr' }).sections.map(x => x.id);
     expect(order.indexOf('pc.vpcsubnets')).toBe(order.indexOf('pc.vpcs') + 1);
-    // Un overlay n'est le réseau d'aucun cluster : seul le VLAN externe figure dans ceux de Gondor.
-    expect(bundle.clusters[0].data.v4_subnets.data.map(x => x.name)).toEqual(['ext-nat']);
-    expect(of(bundle, 'cfg.networks').rows.map(r => r.cells)).toEqual([['ext-nat', 100, '203.0.113.0', 24]]);
-    const only = { ...bundle.pc.data, v4_subnets: { data: bundle.pc.data.v4_subnets.data.filter(x => x.vpcReference) } };
+    // Un overlay n'est le réseau d'aucun cluster, même s'il en référence un : seuls les VLAN figurent dans
+    // ceux de Gondor — y compris celui qui ne le désigne que par `clusterReferenceList`.
+    expect(bundle.clusters[0].data.v4_subnets.data.map(x => x.name)).toEqual(['ext-nat', 'ext-routed']);
+    expect(of(bundle, 'cfg.networks').rows.map(r => r.cells)).toEqual([['ext-nat', 100, '203.0.113.0', 24], ['ext-routed', 101, null, null]]);
+    const only = { ...bundle.pc.data, v4_subnets: { data: bundle.pc.data.v4_subnets.data.filter(x => x.subnetType === 'OVERLAY') } };
     expect(partitionPcData(only, ['c-1']).byCluster['c-1'].v4_subnets).toBeUndefined();
     // Sous-réseaux non lus : les overlays ne sont pas « aucun » ; lus sans overlay : « Non configuré ».
     const pcWith = (d) => ({ ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, ...d } } });
     expect(of(pcWith({ v4_subnets: undefined }), 'pc.vpcsubnets').emptyText).toBe('Non collecté — sous-réseaux non lus (v4_subnets)');
     expect(of(pcWith({ v4_subnets: { data: [] } }), 'pc.vpcsubnets').emptyText).toBe('Non configuré');
+    // Revue du plan #29 : liste des VPC revenue vide (503 toléré) mais overlays lus : ils restent dits, sous la référence de leur VPC.
+    expect(of(pcWith({ v4_vpcs: { data: [] } }), 'pc.vpcsubnets').rows.map(r => r.cells.slice(0, 2))).toEqual([['vpc-1', 'app'], ['vpc-1', 'web'], ['vpc-2', 'transit']]);
+    // Seconde revue du plan #29 : liste des VPC en erreur — la section dit pourquoi, sans ranger les overlays sous des identifiants.
+    const failed = pcWith({ v4_vpcs: undefined });
+    failed.pc.source = { ...bundle.pc.source, errors: [...bundle.pc.source.errors, { key: 'v4_vpcs', error: 'HTTP 500' }] };
+    expect(of(failed, 'pc.vpcsubnets').emptyText).toBe('Non collecté — v4_vpcs : HTTP 500');
+    // Le schéma du réseau virtuel suit la même règle que le tableau : pas d'overlay sur le virtual switch du cluster.
+    const vnet = buildAsBuiltModel({ bundle, lang: 'fr', catalog: withDiagrams(SECTIONS), enabled: null }).sections.find(x => x.id === 'cfg.vnet');
+    expect(vnet.data.switches.flatMap(v => v.subnets.map(x => x.name))).toEqual(['ext-nat', 'ext-routed']);
   } finally { prism.stop(); }
 });
 
@@ -410,10 +444,38 @@ test('Flow non activé : le 403 de microseg vaut « Non configuré », pas une e
     const bundle = await collectPcBundle({ pcHost: prism.host, pcUser: 'admin', pcPass: 'secret', ignoreSSL: true });
     expect(bundle.pc.source.errors.map(e => e.key)).not.toContain('v4_network_security_policies');
     expect(buildAsBuiltModel({ bundle, lang: 'fr' }).sections.find(x => x.id === 'pc.flow').emptyText).toBe('Non configuré');
-    // Plan #29 : les groupes Flow répondent le même 403, et les règles se disent « Non configuré ».
+    // Plan #29 : sans politique, les groupes Flow ne sont pas interrogés ; les règles se disent « Non configuré ».
     expect(bundle.pc.source.errors.map(e => e.key).filter(k => /groups/.test(k))).toEqual([]);
+    expect(prism.seen.some(p => /(address|service|entity)-groups$/.test(p))).toBe(false);
+    expect(bundle.pc.data.v4_address_groups).toEqual({ data: [] });
     expect(buildAsBuiltModel({ bundle, lang: 'fr', enabled: null }).sections.find(x => x.id === 'pc.flowrules').emptyText).toBe('Non configuré');
   } finally { prism.stop(); }
+});
+
+// Revue du plan #29 : des politiques lues prouvent que Flow est activé ; un 403 sur les groupes est alors
+// un manque de droits, consigné comme tel, et non « aucun groupe ».
+test('groupes Flow refusés alors que les politiques répondent : erreur de collecte, pas « aucun »', async () => {
+  const prism = startFakePrism({ flowGroups: false });
+  try {
+    const bundle = await collectPcBundle({ pcHost: prism.host, pcUser: 'admin', pcPass: 'secret', ignoreSSL: true });
+    expect(bundle.pc.source.errors.map(e => e.key).filter(k => /groups/.test(k))).toEqual(['v4_address_groups', 'v4_service_groups', 'v4_entity_groups']);
+    const s = buildAsBuiltModel({ bundle, lang: 'en', enabled: null }).sections.find(x => x.id === 'pc.flowrules');
+    expect(s.rows[0].cells).toEqual(['web-app', 'Inbound', 'ag-1, ag-unknown', 'App: SQL', 'sg-1, TCP 8000-8080']);
+    expect(s.note).toBe('Groups shown by their identifier: list not read (v4_address_groups, v4_service_groups, v4_entity_groups).');
+  } finally { prism.stop(); }
+});
+
+// Seconde revue du plan #29 : les entity groups manquent aux PC anciens (404 = aucun) ; un 503, alors que
+// microseg vient de répondre pour les politiques, est une panne à consigner.
+test('entity groups : 404 vaut « aucun », 503 est une erreur de collecte', async () => {
+  for (const [status, errors] of [[404, []], [503, ['v4_entity_groups']]]) {
+    const prism = startFakePrism({ entityGroupsStatus: status });
+    try {
+      const bundle = await collectPcBundle({ pcHost: prism.host, pcUser: 'admin', pcPass: 'secret', ignoreSSL: true });
+      expect(bundle.pc.source.errors.map(e => e.key).filter(k => /groups/.test(k))).toEqual(errors);
+      expect(bundle.pc.data.v4_entity_groups).toEqual(status === 404 ? { data: [] } : undefined);
+    } finally { prism.stop(); }
+  }
 });
 
 test('fiche du Prism Central : scale-out, dotation du domain-manager, PC trop ancien', () => {

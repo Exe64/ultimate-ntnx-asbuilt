@@ -625,7 +625,9 @@ const VNET_SECTION = {
     const vss = virtualSwitches(ctx).map(v => ({ ...v, subnets: [] }));
     // v4 rattache un réseau à ses clusters par une liste (`clusterReferenceList`) : on la lit au
     // niveau du Prism Central plutôt que de se fier à la répartition par cluster.
-    const mine = ctx.pc.list('v4_subnets').filter(s => (s.clusterReferenceList || [s.clusterReference]).includes(ctx.cluster.uuid));
+    // Un overlay appartient à un VPC, même s'il référence un cluster : il n'est pas sur son virtual switch (plan #29).
+    const mine = ctx.pc.list('v4_subnets').filter(s => s.subnetType !== 'OVERLAY' && !s.vpcReference
+      && (s.clusterReferenceList || [s.clusterReference]).includes(ctx.cluster.uuid));
     const raw = mine.length ? mine : ctx.cluster.list('v4_subnets');
     const subnets = raw.length
       ? raw.map((s) => {

@@ -244,37 +244,59 @@ function fileServers(ctx) {
 // Règles Flow (microseg v4, plan #29). Une règle se lit par ses champs plutôt que par son type : les
 // entités sécurisées, puis un côté source (flux entrant) ou destination (flux sortant) et ses services ;
 // à défaut une action dans le groupe, ou des groupes isolés l'un de l'autre. Catégories et groupes
-// arrivent par extId : ils sortent par leur nom, l'extId à défaut.
-function flowRuleRows(ctx, policy) {
+// arrivent par extId : ils sortent par leur nom, l'extId à défaut — et `missed` retient alors la liste
+// de groupes qui n'a pas été lue, pour que le tableau le dise.
+function flowRuleRows(ctx, policy, missed) {
   const L = (fr, en) => (ctx.lang === 'en' ? en : fr);
-  const nameOf = (key) => { const m = new Map(ctx.pc.list(key).map(g => [g.extId, g.name])); return (id) => m.get(id) || id; };
+  const nameOf = (key) => {
+    const m = new Map(ctx.pc.list(key).map(g => [g.extId, g.name]));
+    return (id) => m.get(id) || (ctx.pc.one(key) === undefined && missed.add(key), id);
+  };
   const ag = nameOf('v4_address_groups'), sg = nameOf('v4_service_groups'), eg = nameOf('v4_entity_groups');
   const join = (xs) => xs.flat().filter(v => v != null && v !== '').join(', ') || null;
   const group = (ids, entityGroup) => join([categoryNames(ctx, arr(ids).map(extId => ({ extId }))), entityGroup ? eg(entityGroup) : null]);
   const subnet = (x) => (x?.value ? [x.value, x.prefixLength].filter(v => v != null).join('/') : null);
   const ports = (proto, list) => arr(list).map(x => `${proto} ${[...new Set([x.startPort, x.endPort ?? x.startPort])].join('-')}`);
-  const icmp = (proto, list) => arr(list).map(x => (x.type == null ? proto : `${proto} ${[x.type, x.code].filter(v => v != null).join('/')}`));
+  // Type et code se donnent l'un sans l'autre : un code seul garde son type libre (« */3 »).
+  const icmp = (proto, list) => arr(list).map(x => [proto, [x.type ?? (x.code != null ? '*' : null), x.code].filter(v => v != null).join('/')].filter(Boolean).join(' '));
   const services = (s, groups) => (s.isAllProtocolAllowed ? L('Tous', 'All') : join([
     arr(groups).map(sg), ports('TCP', s.tcpServices), ports('UDP', s.udpServices), icmp('ICMP', s.icmpServices), icmp('ICMPv6', s.icmpV6Services)]));
   const ALLOW = { ALL: L('Tout', 'All'), NONE: L('Aucun', 'None') };
   const side = (s, k) => join([ALLOW[s[`${k}AllowSpec`]] ?? s[`${k}AllowSpec`], group(s[`${k}CategoryReferences`], s[`${k}EntityGroupReference`]),
     subnet(s[`${k}Subnet`]), subnet(s[`${k}Ipv6Subnet`]), arr(s[`${k}AddressGroupReferences`]).map(ag)]);
-  const ACTION = { ALLOW: L('autorisé', 'allowed'), DENY: L('refusé', 'denied') };
+  const ACTION = { ALLOW: L('autorisé', 'allowed'), DENY: L('refusé', 'denied'), REJECT: L('rejeté', 'rejected') };
+  const DIRECTION = { IN: L('Entrant', 'Inbound'), OUT: L('Sortant', 'Outbound'), IN_OUT: L('Entrant et sortant', 'Inbound and outbound') };
+  const flexEnd = (any, groups, net) => (any ? ALLOW.ALL : join([arr(groups).map(eg), subnet(net)]) ?? '—');
+  const IP_VERSION = { IPV4: 'IPv4', IPV6: 'IPv6', IPV4_IPV6: 'IPv4 + IPv6' };
 
-  return arr(policy.rules).flatMap((r) => {
+  // Les règles Flex s'évaluent par priorité (la plus petite d'abord) ; les autres n'en ont pas et gardent leur ordre.
+  return arr(policy.rules).slice().sort((a, b) => (a.spec?.priority ?? 0) - (b.spec?.priority ?? 0)).flatMap((r) => {
     const s = r.spec || {};
-    const row = (dir, secured, peer, svc) => ctx.row([policy.name, dir, secured, peer, svc], 'api');
+    // L'autre extrémité avant les entités sécurisées, souvent les mêmes d'une règle à l'autre : le
+    // rapport d'écarts reconnaît d'abord une ligne à ses premières colonnes.
+    const row = (dir, peer, secured, svc) => ctx.row([policy.name, dir, peer, secured, svc], 'api');
     const secured = group(s.securedGroupCategoryReferences, s.securedGroupEntityGroupReference);
     if (s.firstIsolationGroup || s.secondIsolationGroup) return [row('Isolation', group(s.firstIsolationGroup), group(s.secondIsolationGroup), null)];
     if (s.spec?.isolationGroups) {
-      return [row('Isolation', arr(s.spec.isolationGroups).map(g => group(g.groupCategoryReferences, g.groupEntityGroupReference)).filter(Boolean).join(' ↔ '), null, null)];
+      return [row('Isolation', null, arr(s.spec.isolationGroups).map(g => group(g.groupCategoryReferences, g.groupEntityGroupReference)).filter(Boolean).join(' ↔ '), null)];
     }
     if (s.securedGroupAction) {
-      return [row(`${L('Intra-groupe', 'Intra-group')} (${ACTION[s.securedGroupAction] ?? s.securedGroupAction})`, secured, null, services(s, s.securedGroupServiceReferences))];
+      return [row(`${L('Intra-groupe', 'Intra-group')} (${ACTION[s.securedGroupAction] ?? s.securedGroupAction})`, null, secured, services(s, s.securedGroupServiceReferences))];
+    }
+    // Règle Flex (microseg v4.3) : source et destination dans la même règle, avec son sens et son action —
+    // qui peut être un refus. La lire comme deux flux autorisés serait faux. Sa portée IP et sa priorité
+    // en changent le sens : un refus IPv6 seul n'est pas un refus total, et de deux règles qui se
+    // recouvrent, la priorité dit laquelle l'emporte.
+    if (r.type === 'FLEX' || s.action || s.direction) {
+      const detail = [ACTION[s.action] ?? s.action, IP_VERSION[s.ipVersion] ?? s.ipVersion,
+        s.priority != null ? `${L('priorité', 'priority')} ${s.priority}` : null].filter(Boolean).join(', ');
+      return [row([DIRECTION[s.direction] ?? s.direction ?? ctx.f.label(r.type), detail ? `(${detail})` : null].filter(Boolean).join(' '),
+        `${flexEnd(s.shouldAllowAnySrc, s.srcEntityGroupReferences, s.srcSubnet)} → ${flexEnd(s.shouldAllowAnyDst, s.destEntityGroupReferences, s.destSubnet)}`,
+        join([arr(s.appliedToEntityGroupReferences).map(eg)]), services(s, s.serviceGroupReferences))];
     }
     const sides = [['src', L('Entrant', 'Inbound')], ['dest', L('Sortant', 'Outbound')]].map(([k, dir]) => [dir, side(s, k)]).filter(([, peer]) => peer);
     const svc = services(s, s.serviceGroupReferences);
-    return sides.length ? sides.map(([dir, peer]) => row(dir, secured, peer, svc)) : [row(ctx.f.label(r.type), secured, null, svc)];
+    return sides.length ? sides.map(([dir, peer]) => row(dir, peer, secured, svc)) : [row(ctx.f.label(r.type), null, secured, svc)];
   });
 }
 
@@ -811,17 +833,22 @@ const PC_SECTIONS = [
       if (!pols.some(p => Array.isArray(p.rules))) {
         return ctx.notCollected({ fr: 'règles absentes de la liste des politiques', en: 'rules missing from the policy list' });
       }
+      const missed = new Set();
+      const rows = pols.flatMap(p => flowRuleRows(ctx, p, missed));
+      const lists = [...missed].join(', ');
       return {
         columns: [
-          { fr: 'Politique', en: 'Policy' }, { fr: 'Sens', en: 'Direction' }, { fr: 'Entités sécurisées', en: 'Secured Entities' },
-          { fr: 'Source ou destination', en: 'Source or Destination' }, { fr: 'Services', en: 'Services' },
+          { fr: 'Politique', en: 'Policy' }, { fr: 'Sens', en: 'Direction' }, { fr: 'Source ou destination', en: 'Source or Destination' },
+          { fr: 'Entités sécurisées', en: 'Secured Entities' }, { fr: 'Services', en: 'Services' },
         ],
-        rows: pols.flatMap(p => flowRuleRows(ctx, p)),
+        rows,
+        note: missed.size ? { fr: `Groupes désignés par leur identifiant : liste non lue (${lists}).`, en: `Groups shown by their identifier: list not read (${lists}).` } : null,
       };
     },
   },
-  // Plan #29 — un VPC avec sa sortie (SNAT, préfixes routés sans NAT) et le DNS qu'il distribue ; ses
-  // overlays suivent, dans leur propre tableau.
+  // Plan #29 — un VPC avec sa sortie (adresses externes, préfixes routés sans NAT) et le DNS qu'il
+  // distribue ; ses overlays suivent, dans leur propre tableau. L'adresse externe d'un VPC n'est une
+  // adresse SNAT que si le sous-réseau externe a le NAT activé ; sinon c'est celle de son routeur.
   {
     id: 'pc.vpcs', chapter: 'pc', kind: 'table',
     title: { fr: 'Flow : VPC', en: 'Flow Virtual Private Clouds' },
@@ -829,20 +856,27 @@ const PC_SECTIONS = [
     build: (ctx) => {
       const vpcs = ctx.pc.list('v4_vpcs');
       if (!vpcs.length) return null;
-      const subnet = (id) => ctx.pc.list('v4_subnets').find(s => s.extId === id)?.name || id;
+      const subnets = new Map(ctx.pc.list('v4_subnets').map(s => [s.extId, s]));
+      const subnet = (id) => subnets.get(id)?.name || id;
       const ext = (v) => arr(v.externalSubnets);
+      const noNat = ctx.lang === 'en' ? 'no NAT' : 'sans NAT';
+      const externalIps = (v) => {
+        const ips = ext(v).flatMap(e => addrList(e.externalIps).map(ip => [ip, subnets.get(e.subnetReference)?.isNatEnabled]));
+        for (const ip of addrList(v.snatIps)) { const hit = ips.find(x => x[0] === ip); if (hit) hit[1] = true; else ips.push([ip, true]); }
+        return ips.map(([ip, nat]) => (nat == null ? ip : `${ip} (${nat ? 'SNAT' : noNat})`)).join(', ');
+      };
       return {
         columns: [
           { fr: 'VPC', en: 'VPC' }, { fr: 'Type', en: 'Type' },
-          { fr: 'Sous-réseaux externes', en: 'External Subnets' }, { fr: 'IP SNAT', en: 'SNAT IPs' },
+          { fr: 'Sous-réseaux externes', en: 'External Subnets' }, { fr: 'IP externes', en: 'External IPs' },
           { fr: 'Préfixes routables', en: 'Externally Routable Prefixes' }, { fr: 'DNS', en: 'DNS' },
           { fr: 'Description', en: 'Description' },
         ],
         rows: vpcs.map(v => ctx.row([
           v.name, ctx.f.label(v.vpcType),
           ext(v).map(e => subnet(e.subnetReference)).filter(Boolean).join(', '),
-          [...new Set([...addrList(v.snatIps), ...ext(v).flatMap(e => addrList(e.externalIps))])].join(', '),
-          arr(v.externallyRoutablePrefixes).map(x => cidr(x.ipv4 || x.ipv6)).filter(Boolean).join(', '),
+          externalIps(v),
+          arr(v.externallyRoutablePrefixes).flatMap(x => [cidr(x.ipv4), cidr(x.ipv6)]).filter(Boolean).join(', '),
           addrList(v.commonDhcpOptions?.domainNameServers).join(', '),
           v.description || '',
         ], 'api')),
@@ -854,11 +888,16 @@ const PC_SECTIONS = [
     title: { fr: 'Flow : sous-réseaux des VPC', en: 'Flow VPC Subnets' },
     keys: ['v4_vpcs'],
     build: (ctx) => {
+      // Liste des VPC non lue : la raison se lit sur la clé, et un overlay ne se range pas sous un identifiant.
+      if (ctx.pc.one('v4_vpcs') === undefined) return null;
       const vpcs = new Map(ctx.pc.list('v4_vpcs').map(v => [v.extId, v.name]));
-      if (!vpcs.size) return null;
       // Des VPC, mais la liste des sous-réseaux n'a pas été lue : leurs overlays ne sont pas « aucun ».
-      if (ctx.pc.one('v4_subnets') === undefined) return ctx.notCollected({ fr: 'sous-réseaux non lus (v4_subnets)', en: 'subnets not read (v4_subnets)' });
-      const nets = (s) => arr(s.ipConfig).map(c => c.ipv4 || c.ipv6).filter(Boolean);
+      if (vpcs.size && ctx.pc.one('v4_subnets') === undefined) return ctx.notCollected({ fr: 'sous-réseaux non lus (v4_subnets)', en: 'subnets not read (v4_subnets)' });
+      // Les overlays se lisent même si la liste des VPC a été lue et revient vide : ils ne figurent nulle part ailleurs.
+      const overlays = ctx.pc.list('v4_subnets').filter(s => s.vpcReference);
+      if (!overlays.length) return null;
+      // Un sous-réseau double pile porte IPv4 et IPv6 dans la même entrée (`ipConfig` n'en a qu'une).
+      const nets = (s) => arr(s.ipConfig).flatMap(c => [c.ipv4, c.ipv6]).filter(Boolean);
       const cell = (s, f) => nets(s).flatMap(f).filter(Boolean).join(', ');
       const vpcOf = (s) => vpcs.get(s.vpcReference) || s.vpcReference;
       return {
@@ -866,7 +905,7 @@ const PC_SECTIONS = [
           { fr: 'VPC', en: 'VPC' }, { fr: 'Sous-réseau', en: 'Subnet' }, { fr: 'Réseau', en: 'Network' },
           { fr: 'Passerelle', en: 'Gateway' }, { fr: 'Plages DHCP', en: 'DHCP Pools' }, { fr: 'DNS', en: 'DNS' },
         ],
-        rows: ctx.pc.list('v4_subnets').filter(s => s.vpcReference)
+        rows: overlays
           .sort((a, b) => String(vpcOf(a)).localeCompare(String(vpcOf(b))) || String(a.name).localeCompare(String(b.name)))
           .map(s => ctx.row([
             vpcOf(s), s.name, cell(s, n => [cidr(n.ipSubnet)]), cell(s, n => [addr(n.defaultGatewayIp)]),

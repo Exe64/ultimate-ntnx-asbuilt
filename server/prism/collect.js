@@ -46,11 +46,6 @@ const PC_ENDPOINTS = [
   // ponytail: un compte sans droit sur Flow activé passerait aussi pour « aucun » ; le distinguer
   // demanderait de lire l'état d'activation de Flow.
   ['v4_network_security_policies', 'microseg', '/config/policies',           { absentOk: true, absentStatus: [403] }],
-  // Plan #29 — groupes que les règles Flow désignent par extId : seul leur nom sert au document. Même
-  // 403 que les politiques quand Flow n'est pas activé ; les entity groups manquent aux PC anciens (404).
-  ['v4_address_groups',      'microseg',       '/config/address-groups',     { absentOk: true, absentStatus: [403], pick: ['extId', 'name'] }],
-  ['v4_service_groups',      'microseg',       '/config/service-groups',     { absentOk: true, absentStatus: [403], pick: ['extId', 'name'] }],
-  ['v4_entity_groups',       'microseg',       '/config/entity-groups',      { absentOk: true, absentStatus: [403], pick: ['extId', 'name'] }],
   ['v4_vpcs',                'networking',     '/config/vpcs',               { absentOk: true }],
   ['v4_file_servers',        'files',          '/config/file-servers',       { absentOk: true }],
   ['v4_object_stores',       'objects',        '/config/object-stores',      { absentOk: true }],
@@ -112,6 +107,16 @@ const FVN_ENDPOINTS = [
   ['v4_bgp_sessions',        'networking',     '/config/bgp-sessions', { pick: ['name', 'localGatewayReference', 'remoteGatewayReference', 'status', 'dynamicRoutePriority'] }],
   ['v4_floating_ips',        'networking',     '/config/floating-ips', { pick: ['name', 'floatingIp', 'privateIp', 'vpcReference', 'associationStatus'] }],
   ['v4_layer2_stretches',    'networking',     '/config/layer2-stretches', { pick: ['name', 'connectionType', 'stretchStatus', 'mtu', 'vni'] }],
+];
+
+// Plan #29 — groupes que les règles Flow désignent par extId : seul leur nom sert au document. Lus
+// seulement quand des politiques existent : Flow est alors activé, et un refus (403) est un vrai manque
+// de droits (un rôle peut voir les politiques sans voir les groupes), pas « Flow non activé ». Les
+// entity groups manquent aux PC anciens : 404 vaut « aucun », et lui seul (microseg répond, un 503 est une panne).
+const FLOW_GROUP_ENDPOINTS = [
+  ['v4_address_groups',      'microseg',       '/config/address-groups', { pick: ['extId', 'name'] }],
+  ['v4_service_groups',      'microseg',       '/config/service-groups', { pick: ['extId', 'name'] }],
+  ['v4_entity_groups',       'microseg',       '/config/entity-groups', { absentOk: true, absentOnly: [404], pick: ['extId', 'name'] }],
 ];
 
 // ─── Prism Element (v2 / v1) ──────────────────────────────────────────────────
@@ -221,7 +226,7 @@ const pcTask = (client) => ([key, ns, path, opts = {}]) => ({
     // ponytail: un service déployé mais tombé répond aussi 503 et passerait pour « aucun » ; le
     // distinguer demanderait d'interroger le gestionnaire du service.
     catch (err) {
-      if (opts.absentOk && [404, 503, ...(opts.absentStatus || [])].includes(err.response?.status)) return { data: [] };
+      if (opts.absentOk && (opts.absentOnly || [404, 503, ...(opts.absentStatus || [])]).includes(err.response?.status)) return { data: [] };
       throw err;
     }
   },
@@ -238,16 +243,21 @@ async function collectPc(client) {
   await checkAuth(client, '/api/nutanix/v3/users/me');
   const out = await gather(PC_ENDPOINTS.map(pcTask(client)));
 
-  // Flow Virtual Networking : une seconde vague, seulement quand des VPC existent.
-  if ((out.data.v4_vpcs?.data || []).length) {
-    const fvn = await gather(FVN_ENDPOINTS.map(pcTask(client)));
-    Object.assign(out.data, fvn.data);
-    out.errors.push(...fvn.errors);
-    out.collectors.ok += fvn.collectors.ok; out.collectors.total += fvn.collectors.total;
-  } else if (out.data.v4_vpcs) {
-    // VPC lus et aucun : FVN n'est pas configuré, ce n'est pas une donnée manquante.
-    for (const [key] of FVN_ENDPOINTS) out.data[key] = { data: [] };
-  }
+  // Secondes vagues : Flow Virtual Networking seulement quand des VPC existent, les groupes Flow
+  // seulement quand des politiques existent.
+  const wave = async (parentKey, endpoints) => {
+    if ((out.data[parentKey]?.data || []).length) {
+      const more = await gather(endpoints.map(pcTask(client)));
+      Object.assign(out.data, more.data);
+      out.errors.push(...more.errors);
+      out.collectors.ok += more.collectors.ok; out.collectors.total += more.collectors.total;
+    } else if (out.data[parentKey]) {
+      // Parent lu et vide : le service n'est pas configuré, ce n'est pas une donnée manquante.
+      for (const [key] of endpoints) out.data[key] = { data: [] };
+    }
+  };
+  await wave('v4_vpcs', FVN_ENDPOINTS);
+  await wave('v4_network_security_policies', FLOW_GROUP_ENDPOINTS);
 
   const clusters = (out.data.v4_clusters?.data || []).filter(c => c.extId && !isPrismCentral(c));
   const hostsFlat = out.data.v4_hosts?.data || [];

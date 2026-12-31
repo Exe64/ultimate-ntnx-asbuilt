@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-// `hosts` nœuds dans le cluster ; `flowEnabled: false` simule Flow Network Security non activé ; `vpcs: true` déclare un VPC (Flow Virtual Networking) ; `stats.maxInFlight` dit combien de lectures de ports ont été servies en même temps.
-export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } = {}) {
+// `hosts` nœuds dans le cluster ; `flowEnabled: false` simule Flow Network Security non activé ; `flowGroups: false` un compte qui voit les politiques Flow mais pas les groupes (403) ; `entityGroupsStatus` le statut rendu pour les entity groups (404 sur un PC ancien, 503 en panne) ; `vpcs: true` déclare un VPC (Flow Virtual Networking) ; `stats.maxInFlight` dit combien de lectures de ports ont été servies en même temps.
+export function startFakePrism({ hosts = 1, flowEnabled = true, flowGroups = true, entityGroupsStatus = 200, vpcs = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'asbuilt-'));
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=localhost',
     '-keyout', `${dir}/k.pem`, '-out', `${dir}/c.pem`], { stdio: 'ignore' });
@@ -88,17 +88,25 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
           { type: 'APPLICATION', spec: { $objectType: 'microseg.v4.config.ApplicationRuleSpec', securedGroupCategoryReferences: ['cat-sql'],
             srcAddressGroupReferences: ['ag-1', 'ag-unknown'], serviceGroupReferences: ['sg-1'], tcpServices: [{ startPort: 8000, endPort: 8080 }] } },
           { type: 'APPLICATION', spec: { securedGroupCategoryReferences: ['cat-sql'], srcSubnet: { value: '10.0.5.0', prefixLength: 24 },
-            udpServices: [{ startPort: 53, endPort: 53 }], icmpServices: [{ isAllAllowed: true }, { type: 8, code: 0 }] } },
+            udpServices: [{ startPort: 53, endPort: 53 }], icmpServices: [{ isAllAllowed: true }, { type: 8, code: 0 }, { code: 3 }] } },
           { type: 'APPLICATION', spec: { securedGroupEntityGroupReference: 'eg-1', destAllowSpec: 'ALL', isAllProtocolAllowed: true } },
           { type: 'INTRA_GROUP', spec: { $objectType: 'microseg.v4.config.IntraEntityGroupRuleSpec', securedGroupCategoryReferences: ['cat-sql'], securedGroupAction: 'DENY' } },
         ] },
         { name: 'prod-dev', type: 'ISOLATION', state: 'MONITOR', isSystemDefined: false, rules: [
           { type: 'TWO_ENV_ISOLATION', spec: { firstIsolationGroup: ['cat-sql'], secondIsolationGroup: ['cat-dc'] } },
         ] },
+        // Règles Flex (microseg v4.3) : source et destination ensemble, action, sens, portée IP et priorité
+        // explicites. Rendues dans le désordre : la priorité la plus petite s'évalue d'abord.
+        { name: 'zone-dmz', type: 'ZONE', state: 'ENFORCE', isSystemDefined: false, rules: [
+          { type: 'FLEX', spec: { $objectType: 'microseg.v4.config.FlexRuleSpec', action: 'DENY', direction: 'IN', shouldAllowAnySrc: true, ipVersion: 'IPV4', priority: 20,
+            destEntityGroupReferences: ['eg-1'], appliedToEntityGroupReferences: ['eg-1'], tcpServices: [{ startPort: 22, endPort: 22 }] } },
+          { type: 'FLEX', spec: { action: 'ALLOW', direction: 'OUT', srcEntityGroupReferences: ['eg-1'], shouldAllowAnyDst: true, ipVersion: 'IPV6', priority: 10, isAllProtocolAllowed: true } },
+        ] },
         { name: 'built-in', type: 'QUARANTINE', state: 'ENFORCE', isSystemDefined: true, rules: [{ type: 'QUARANTINE', spec: { srcAllowSpec: 'NONE' } }] },
       ] }) : new Response('{}', { status: 403 });
       if (/\/microseg\/.*\/config\/(address|service|entity)-groups$/.test(pathname)) {
-        if (!flowEnabled) return new Response('{}', { status: 403 });
+        if (!flowEnabled || !flowGroups) return new Response('{}', { status: 403 });
+        if (entityGroupsStatus !== 200 && pathname.endsWith('/entity-groups')) return new Response('{}', { status: entityGroupsStatus });
         return Response.json({ data: { address: [{ extId: 'ag-1', name: 'bureaux', ipv4Addresses: [{ value: '10.9.0.0', prefixLength: 16 }], createdBy: 'k-creator' }],
           service: [{ extId: 'sg-1', name: 'web', tcpServices: [{ startPort: 443, endPort: 443 }] }],
           entity: [{ extId: 'eg-1', name: 'vdi' }] }[pathname.match(/(address|service|entity)-groups$/)[1]] });
@@ -245,18 +253,27 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       // de référence de cluster.
       if (pathname.endsWith('/config/vpcs')) return vpcs ? Response.json({ data: [
         { extId: 'vpc-1', name: 'vpc-prod', vpcType: 'REGULAR', snatIps: [{ ipv4: { value: '203.0.113.5' } }],
-          externalSubnets: [{ subnetReference: 'sub-ext', externalIps: [{ ipv4: { value: '203.0.113.5' } }] }],
-          externallyRoutablePrefixes: [{ ipv4: { ip: { value: '10.1.0.0' }, prefixLength: 16 } }],
+          externalSubnets: [{ subnetReference: 'sub-ext', externalIps: [{ ipv4: { value: '203.0.113.5' } }] },
+            { subnetReference: 'sub-routed', externalIps: [{ ipv4: { value: '198.51.100.7' } }] }],
+          externallyRoutablePrefixes: [{ ipv4: { ip: { value: '10.1.0.0' }, prefixLength: 16 }, ipv6: { ip: { value: 'fd00::' }, prefixLength: 48 } }],
           commonDhcpOptions: { domainNameServers: [{ ipv4: { value: '10.0.0.2' } }] } },
-        { extId: 'vpc-2', name: 'vpc-dev' },
+        // Forme des réponses réelles : `snatIps` vide, l'adresse sous le sous-réseau externe — ici non lu.
+        { extId: 'vpc-2', name: 'vpc-dev', snatIps: null, externalSubnets: [{ subnetReference: 'sub-gone', externalIps: [{ ipv4: { value: '192.0.2.9' } }] }] },
       ] }) : new Response('{}', { status: 404 });
       if (pathname.endsWith('/config/subnets')) return vpcs ? Response.json({ data: [
         { extId: 'sub-web', name: 'web', subnetType: 'OVERLAY', vpcReference: 'vpc-1', dhcpOptions: { domainNameServers: [{ ipv4: { value: '10.1.0.2' } }] },
           ipConfig: [{ ipv4: { ipSubnet: { ip: { value: '10.1.1.0' }, prefixLength: 24 }, defaultGatewayIp: { value: '10.1.1.1' },
             poolList: [{ startIp: { value: '10.1.1.10' }, endIp: { value: '10.1.1.99' } }, { startIp: { value: '10.1.1.150' }, endIp: { value: '10.1.1.199' } }] } }] },
-        { extId: 'sub-app', name: 'app', subnetType: 'OVERLAY', vpcReference: 'vpc-1', ipConfig: [{ ipv4: { ipSubnet: { ip: { value: '10.1.2.0' }, prefixLength: 24 }, defaultGatewayIp: { value: '10.1.2.1' } } }] },
+        // Double pile : IPv4 et IPv6 dans la même entrée d'`ipConfig`, qui n'en compte jamais qu'une.
+        { extId: 'sub-app', name: 'app', subnetType: 'OVERLAY', vpcReference: 'vpc-1', ipConfig: [{ ipv4: { ipSubnet: { ip: { value: '10.1.2.0' }, prefixLength: 24 }, defaultGatewayIp: { value: '10.1.2.1' } },
+          ipv6: { ipSubnet: { ip: { value: 'fd00:1::' }, prefixLength: 64 }, defaultGatewayIp: { value: 'fd00:1::1' } } }] },
         { extId: 'sub-ext', name: 'ext-nat', subnetType: 'VLAN', networkId: 100, isExternal: true, isNatEnabled: true, clusterReference: 'c-1',
           ipConfig: [{ ipv4: { ipSubnet: { ip: { value: '203.0.113.0' }, prefixLength: 24 } } }] },
+        // VLAN d'un virtual switch géré par le PC : `clusterReferenceList` seule. Externe, sans NAT.
+        { extId: 'sub-routed', name: 'ext-routed', subnetType: 'VLAN', networkId: 101, isExternal: true, isNatEnabled: false, clusterReferenceList: ['c-1'] },
+        // Overlay externe d'un VPC de transit : il peut porter une référence de cluster, et reste un overlay.
+        // Sans IPAM, la forme des réponses réelles : une entrée dont l'IPv4 est vide.
+        { extId: 'sub-transit', name: 'transit', subnetType: 'OVERLAY', vpcReference: 'vpc-2', isExternal: true, clusterReference: 'c-1', ipConfig: [{ ipv4: { ipSubnet: null, defaultGatewayIp: null, poolList: null }, ipv6: null }] },
       ] }) : new Response('{}', { status: 404 });
       if (pathname.endsWith('/config/gateways')) return Response.json({ data: [{ name: 'gw-vpn', vpcReference: 'vpc-1', isActive: true, status: { state: 'UP' }, installedSoftwareVersion: '4.2' }] });
       if (pathname.endsWith('/config/vpn-connections')) return Response.json({ data: [

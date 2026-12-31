@@ -72,7 +72,31 @@ test('clé de ligne : les premières colonnes qui distinguent chaque ligne, le r
   expect(rowKeys(disks, disks).size).toBe(2);
   expect(rowKeys(disks, disks).of(disks)).toEqual(['n1 · SSD', 'n1 · HDD']);
   const twins = [['a', 'x'], ['a', 'x']];
-  expect(rowKeys(twins, twins).of(twins)).toEqual(['a', 'a #2']);
+  expect(rowKeys(twins, twins).of(twins)).toEqual(['a · x', 'a · x #2']);
+  // Revue du plan #29 : sans préfixe unique, une ligne est tout son contenu — l'ordre ne compte plus,
+  // et une ligne retirée en tête ne fait pas passer les suivantes pour modifiées.
+  const rules = [['p', 'In', 'any', 'TCP 22'], ['p', 'In', 'any', 'TCP 443'], ['p', 'Out', 'any', null]];
+  const section = (rows) => ({ kind: 'table', empty: false, columns: ['Policy', 'Direction', 'Peer', 'Services'], rows: rows.map(cells => ({ cells })) });
+  const t = { addedRow: 'Ligne ajoutée', removedRow: 'Ligne supprimée', colon: ' : ' };
+  expect(diffSection(section(rules), section([rules[2], rules[1], rules[0]]), t).rows).toEqual([]);
+  expect(diffSection(section(rules), section(rules.slice(1)), t).rows).toEqual([['p · In · any · TCP 22', 'Ligne supprimée', null, null]]);
+  // Seconde revue du plan #29 : deux lignes jumelles ne privent pas les autres de leur clé courte —
+  // la VM au nom unique garde son écart champ par champ, au lieu d'une ligne retirée et d'une ajoutée.
+  const vms = [['vm1', 'n1', '10.0.0.1', 'up'], ['vm1', 'n1', '10.0.0.1', 'up'], ['vm2', 'n1', '10.0.0.2', 'up']];
+  expect(rowKeys(vms, vms).of(vms)).toEqual(['vm1 · n1 · 10.0.0.1 · up', 'vm1 · n1 · 10.0.0.1 · up #2', 'vm2']);
+  expect(diffSection(section(vms), section([vms[1], ['vm2', 'n1', '10.0.0.9', 'up'], vms[0]]), t).rows).toEqual([['vm2', 'Peer', '10.0.0.2', '10.0.0.9']]);
+  // Une colonne que seule la collecte récente porte n'entre pas dans le contenu qui identifie une ligne.
+  const old = { kind: 'table', empty: false, columns: ['Nom', 'VLAN'], rows: [{ cells: ['fs', 10] }, { cells: ['fs', 10] }] };
+  const recent = { kind: 'table', empty: false, columns: ['Nom', 'MTU', 'VLAN'], rows: [{ cells: ['fs', 1500, 10] }, { cells: ['fs', 1500, 10] }] };
+  expect(diffSection(old, recent, t).rows).toEqual([]);
+  // Même quand cette colonne distingue les jumelles d'un seul côté (Files relu avec le Prism Element) :
+  // la clé ne se prend que dans les colonnes communes, et la ligne au nom unique reste appariée.
+  const noPe = { kind: 'table', empty: false, columns: ['Serveur', 'Partages'], rows: [['fs', 3], ['fs', 5], ['other', 1]].map(cells => ({ cells })) };
+  const withPe = (rows) => ({ kind: 'table', empty: false, columns: ['Serveur', 'Version', 'Cluster', 'Partages'], rows: rows.map(cells => ({ cells })) });
+  expect(diffSection(noPe, withPe([['fs', '5.0', 'c1', 3], ['fs', '5.0', 'c2', 5], ['other', '5.0', 'c1', 1]]), t).rows).toEqual([]);
+  expect(diffSection(noPe, withPe([['fs', '5.0', 'c1', 3], ['fs', '5.0', 'c2', 5], ['fs', '5.1', 'c3', 7], ['other', '5.0', 'c1', 1]]), t).rows).toEqual([
+    ['fs · 7', 'Ligne ajoutée', null, 'Version : 5.1 · Cluster : c3'],
+  ]);
 });
 
 test('section collectée d\'un côté seulement : l\'état est l\'écart', () => {

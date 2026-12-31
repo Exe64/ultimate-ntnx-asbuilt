@@ -104,7 +104,10 @@ function clusterRefOf(entity, key) {
 
 /** Tous les clusters auxquels une entité se rattache — un seul, sauf pour un virtual switch. */
 function clusterRefsOf(entity, key) {
-  const many = Array.isArray(entity.clusters) ? entity.clusters.map(c => c?.extId).filter(Boolean) : [];
+  // Un sous-réseau adossé à un virtual switch géré par le PC (AOS 7.3 et plus) ne porte que
+  // `clusterReferenceList` (plan #29).
+  const many = [...(Array.isArray(entity.clusters) ? entity.clusters.map(c => c?.extId) : []),
+    ...(Array.isArray(entity.clusterReferenceList) ? entity.clusterReferenceList : [])].filter(Boolean);
   if (many.length) return many;
   const one = clusterRefOf(entity, key);
   return one ? [one] : [];
@@ -140,7 +143,7 @@ function partitionPcData(pcData, clusterIds) {
   for (const [key, raw] of Object.entries(pcData || {})) {
     // Un overlay appartient à un VPC, pas à un cluster : il reste au niveau du PC (plan #29), sans quoi
     // un parc d'un seul cluster le recevait parmi ses réseaux, faute de référence.
-    const entities = asList(raw).filter(e => !(key === 'v4_subnets' && e.vpcReference));
+    const entities = asList(raw).filter(e => !(key === 'v4_subnets' && (e.subnetType === 'OVERLAY' || e.vpcReference)));
     if (!entities.length) continue;
 
     if (key === 'v4_clusters') {
