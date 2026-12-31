@@ -241,7 +241,23 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       if (pathname.endsWith('/config/iscsi-clients')) return Response.json({ data: [
         { iscsiInitiatorName: 'iqn.1991-05.com.microsoft:sql01', clientSecret: 'k-iscsi', enabledAuthentications: 'CHAP', numVirtualTargets: 2, clusterReference: 'c-1' },
       ] });
-      if (pathname.endsWith('/config/vpcs')) return vpcs ? Response.json({ data: [{ extId: 'vpc-1', name: 'vpc-prod' }] }) : new Response('{}', { status: 404 });
+      // Plan #29 : VPC et overlays au format de la spec networking v4 (SDK 4.4.3). Un overlay ne porte pas
+      // de référence de cluster.
+      if (pathname.endsWith('/config/vpcs')) return vpcs ? Response.json({ data: [
+        { extId: 'vpc-1', name: 'vpc-prod', vpcType: 'REGULAR', snatIps: [{ ipv4: { value: '203.0.113.5' } }],
+          externalSubnets: [{ subnetReference: 'sub-ext', externalIps: [{ ipv4: { value: '203.0.113.5' } }] }],
+          externallyRoutablePrefixes: [{ ipv4: { ip: { value: '10.1.0.0' }, prefixLength: 16 } }],
+          commonDhcpOptions: { domainNameServers: [{ ipv4: { value: '10.0.0.2' } }] } },
+        { extId: 'vpc-2', name: 'vpc-dev' },
+      ] }) : new Response('{}', { status: 404 });
+      if (pathname.endsWith('/config/subnets')) return vpcs ? Response.json({ data: [
+        { extId: 'sub-web', name: 'web', subnetType: 'OVERLAY', vpcReference: 'vpc-1', dhcpOptions: { domainNameServers: [{ ipv4: { value: '10.1.0.2' } }] },
+          ipConfig: [{ ipv4: { ipSubnet: { ip: { value: '10.1.1.0' }, prefixLength: 24 }, defaultGatewayIp: { value: '10.1.1.1' },
+            poolList: [{ startIp: { value: '10.1.1.10' }, endIp: { value: '10.1.1.99' } }, { startIp: { value: '10.1.1.150' }, endIp: { value: '10.1.1.199' } }] } }] },
+        { extId: 'sub-app', name: 'app', subnetType: 'OVERLAY', vpcReference: 'vpc-1', ipConfig: [{ ipv4: { ipSubnet: { ip: { value: '10.1.2.0' }, prefixLength: 24 }, defaultGatewayIp: { value: '10.1.2.1' } } }] },
+        { extId: 'sub-ext', name: 'ext-nat', subnetType: 'VLAN', networkId: 100, isExternal: true, isNatEnabled: true, clusterReference: 'c-1',
+          ipConfig: [{ ipv4: { ipSubnet: { ip: { value: '203.0.113.0' }, prefixLength: 24 } } }] },
+      ] }) : new Response('{}', { status: 404 });
       if (pathname.endsWith('/config/gateways')) return Response.json({ data: [{ name: 'gw-vpn', vpcReference: 'vpc-1', isActive: true, status: { state: 'UP' }, installedSoftwareVersion: '4.2' }] });
       if (pathname.endsWith('/config/vpn-connections')) return Response.json({ data: [
         { name: 'vpn-siege', localGatewayReference: 'gw-vpn', remoteGatewayReference: 'gw-remote', ipsecConfig: { preSharedKey: 'k-psk' }, ipsecTunnelStatus: 'UP' },

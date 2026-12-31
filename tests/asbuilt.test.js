@@ -5,6 +5,7 @@ import JSZip from 'jszip';
 import * as docx from 'docx';
 import { collectPcBundle, collectPes } from '../server/bundle.js';
 import { mapLimit, HOST_CONCURRENCY } from '../server/prism/collect.js';
+import { partitionPcData } from '../server/prism/projection.js';
 import { buildAsBuiltModel } from '../engine/asbuilt/asBuiltModel';
 import { normalizeCluster } from '../engine/asbuilt/normalize';
 import { generateAsBuiltDocx } from '../engine/asbuilt/exportAsBuiltDocx';
@@ -200,7 +201,7 @@ test('collecte sur un Prism auto-signé → bundle → .docx', async () => {
     // Ni les identifiants AD du PE, ni les ACL de partage, ni les e-mails de notification.
     expect(JSON.stringify(bundle)).not.toMatch(/k-aduser|k-adpass|k-acl|k-mail/);
     expect(cells('pc.volumes')).toEqual([['vg-sql', 'Gondor', 'USER', 'SHARED', 'iqn-vg-sql']]);
-    for (const id of ['pc.vpcs', 'pc.objects']) expect(sheet.find(x => x.id === id).emptyText).toBe('Non configuré');
+    for (const id of ['pc.vpcs', 'pc.vpcsubnets', 'pc.objects']) expect(sheet.find(x => x.id === id).emptyText).toBe('Non configuré');
     expect(bundle.pc.source.errors.map(e => e.key).filter(k => /rsyslog|ssl|images|policies|vpcs|file|object|volume/.test(k))).toEqual([]);
 
     const model = buildAsBuiltModel({
@@ -378,6 +379,28 @@ test('Flow Virtual Networking : interrogé seulement avec des VPC, sans secret',
       ['BGP', 'bgp-1', 'gw-vpn ↔ gw-remote', 'UP'],
       ['IP flottante', 'fip-web', '203.0.113.10 → 10.1.0.10', 'ASSOCIATED'],
     ]);
+    // Plan #29 : un VPC dit sa sortie et son DNS ; ses overlays suivent, rattachés par `vpcReference`.
+    const of = (b, id, lang = 'fr') => buildAsBuiltModel({ bundle: b, lang }).sections.find(x => x.id === id);
+    expect(of(bundle, 'pc.vpcs').rows.map(r => r.cells)).toEqual([
+      ['vpc-prod', 'REGULAR', 'ext-nat', '203.0.113.5', '10.1.0.0/16', '10.0.0.2', null],
+      ['vpc-dev', null, null, null, null, null, null],
+    ]);
+    expect(of(bundle, 'pc.vpcsubnets').rows.map(r => r.cells)).toEqual([
+      ['vpc-prod', 'app', '10.1.2.0/24', '10.1.2.1', null, null],
+      ['vpc-prod', 'web', '10.1.1.0/24', '10.1.1.1', '10.1.1.10 – 10.1.1.99, 10.1.1.150 – 10.1.1.199', '10.1.0.2'],
+    ]);
+    expect(of(bundle, 'pc.vpcsubnets', 'en').columns).toEqual(['VPC', 'Subnet', 'Network', 'Gateway', 'DHCP Pools', 'DNS']);
+    const order = buildAsBuiltModel({ bundle, lang: 'fr' }).sections.map(x => x.id);
+    expect(order.indexOf('pc.vpcsubnets')).toBe(order.indexOf('pc.vpcs') + 1);
+    // Un overlay n'est le réseau d'aucun cluster : seul le VLAN externe figure dans ceux de Gondor.
+    expect(bundle.clusters[0].data.v4_subnets.data.map(x => x.name)).toEqual(['ext-nat']);
+    expect(of(bundle, 'cfg.networks').rows.map(r => r.cells)).toEqual([['ext-nat', 100, '203.0.113.0', 24]]);
+    const only = { ...bundle.pc.data, v4_subnets: { data: bundle.pc.data.v4_subnets.data.filter(x => x.vpcReference) } };
+    expect(partitionPcData(only, ['c-1']).byCluster['c-1'].v4_subnets).toBeUndefined();
+    // Sous-réseaux non lus : les overlays ne sont pas « aucun » ; lus sans overlay : « Non configuré ».
+    const pcWith = (d) => ({ ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, ...d } } });
+    expect(of(pcWith({ v4_subnets: undefined }), 'pc.vpcsubnets').emptyText).toBe('Non collecté — sous-réseaux non lus (v4_subnets)');
+    expect(of(pcWith({ v4_subnets: { data: [] } }), 'pc.vpcsubnets').emptyText).toBe('Non configuré');
   } finally { prism.stop(); }
 });
 

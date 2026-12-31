@@ -138,7 +138,9 @@ function partitionPcData(pcData, clusterIds) {
   const known = new Set(clusterIds);
 
   for (const [key, raw] of Object.entries(pcData || {})) {
-    const entities = asList(raw);
+    // Un overlay appartient à un VPC, pas à un cluster : il reste au niveau du PC (plan #29), sans quoi
+    // un parc d'un seul cluster le recevait parmi ses réseaux, faute de référence.
+    const entities = asList(raw).filter(e => !(key === 'v4_subnets' && e.vpcReference));
     if (!entities.length) continue;
 
     if (key === 'v4_clusters') {

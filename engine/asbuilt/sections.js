@@ -158,6 +158,8 @@ const licenseQty = (ctx, q, meter) => (q == null ? null : [+Number(q).toFixed(2)
 // Plan #29 : une compression activée se dit avec son délai — nul, elle est en ligne ; sinon différée.
 const compressionLabel = (ctx, c) => (c.compression !== true || c.compressionDelaySecs == null ? ctx.f.bool(c.compression)
   : c.compressionDelaySecs > 0 ? `Post-process (${ctx.f.duration(c.compressionDelaySecs)})` : 'Inline');
+// Un réseau v4 (`{ ip: { value }, prefixLength }`) en notation CIDR.
+const cidr = (n) => (addr(n?.ip) ? [addr(n.ip), n.prefixLength].filter(v => v != null).join('/') : null);
 // Serveurs syslog (clustermgmt v4) : le même tableau pour un cluster et pour le Prism Central (plan #29).
 const syslogTable = (ctx, srv) => (!srv.length ? null : {
   columns: [
@@ -818,6 +820,8 @@ const PC_SECTIONS = [
       };
     },
   },
+  // Plan #29 — un VPC avec sa sortie (SNAT, préfixes routés sans NAT) et le DNS qu'il distribue ; ses
+  // overlays suivent, dans leur propre tableau.
   {
     id: 'pc.vpcs', chapter: 'pc', kind: 'table',
     title: { fr: 'Flow : VPC', en: 'Flow Virtual Private Clouds' },
@@ -826,16 +830,49 @@ const PC_SECTIONS = [
       const vpcs = ctx.pc.list('v4_vpcs');
       if (!vpcs.length) return null;
       const subnet = (id) => ctx.pc.list('v4_subnets').find(s => s.extId === id)?.name || id;
+      const ext = (v) => arr(v.externalSubnets);
       return {
         columns: [
           { fr: 'VPC', en: 'VPC' }, { fr: 'Type', en: 'Type' },
-          { fr: 'Sous-réseaux externes', en: 'External Subnets' }, { fr: 'Description', en: 'Description' },
+          { fr: 'Sous-réseaux externes', en: 'External Subnets' }, { fr: 'IP SNAT', en: 'SNAT IPs' },
+          { fr: 'Préfixes routables', en: 'Externally Routable Prefixes' }, { fr: 'DNS', en: 'DNS' },
+          { fr: 'Description', en: 'Description' },
         ],
         rows: vpcs.map(v => ctx.row([
           v.name, ctx.f.label(v.vpcType),
-          (v.externalSubnets || []).map(e => subnet(e.subnetReference)).filter(Boolean).join(', '),
+          ext(v).map(e => subnet(e.subnetReference)).filter(Boolean).join(', '),
+          [...new Set([...addrList(v.snatIps), ...ext(v).flatMap(e => addrList(e.externalIps))])].join(', '),
+          arr(v.externallyRoutablePrefixes).map(x => cidr(x.ipv4 || x.ipv6)).filter(Boolean).join(', '),
+          addrList(v.commonDhcpOptions?.domainNameServers).join(', '),
           v.description || '',
         ], 'api')),
+      };
+    },
+  },
+  {
+    id: 'pc.vpcsubnets', chapter: 'pc', kind: 'table',
+    title: { fr: 'Flow : sous-réseaux des VPC', en: 'Flow VPC Subnets' },
+    keys: ['v4_vpcs'],
+    build: (ctx) => {
+      const vpcs = new Map(ctx.pc.list('v4_vpcs').map(v => [v.extId, v.name]));
+      if (!vpcs.size) return null;
+      // Des VPC, mais la liste des sous-réseaux n'a pas été lue : leurs overlays ne sont pas « aucun ».
+      if (ctx.pc.one('v4_subnets') === undefined) return ctx.notCollected({ fr: 'sous-réseaux non lus (v4_subnets)', en: 'subnets not read (v4_subnets)' });
+      const nets = (s) => arr(s.ipConfig).map(c => c.ipv4 || c.ipv6).filter(Boolean);
+      const cell = (s, f) => nets(s).flatMap(f).filter(Boolean).join(', ');
+      const vpcOf = (s) => vpcs.get(s.vpcReference) || s.vpcReference;
+      return {
+        columns: [
+          { fr: 'VPC', en: 'VPC' }, { fr: 'Sous-réseau', en: 'Subnet' }, { fr: 'Réseau', en: 'Network' },
+          { fr: 'Passerelle', en: 'Gateway' }, { fr: 'Plages DHCP', en: 'DHCP Pools' }, { fr: 'DNS', en: 'DNS' },
+        ],
+        rows: ctx.pc.list('v4_subnets').filter(s => s.vpcReference)
+          .sort((a, b) => String(vpcOf(a)).localeCompare(String(vpcOf(b))) || String(a.name).localeCompare(String(b.name)))
+          .map(s => ctx.row([
+            vpcOf(s), s.name, cell(s, n => [cidr(n.ipSubnet)]), cell(s, n => [addr(n.defaultGatewayIp)]),
+            cell(s, n => arr(n.poolList).map(p => [addr(p.startIp), addr(p.endIp)].filter(Boolean).join(' – '))),
+            addrList(s.dhcpOptions?.domainNameServers).join(', '),
+          ], 'api')),
       };
     },
   },
