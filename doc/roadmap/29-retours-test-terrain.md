@@ -157,6 +157,8 @@ Prism, PC seul en français et en anglais, puis avec le Prism Element), non cons
 | 2026-12-31 | Base avant modification, `npx bun test` | Tout vert | 62 pass, 0 fail, 858 expect() | ✅ PASS |
 | 2026-12-31 | Lot 1, `npx bun test` (exécuteur) | 0 fail, T1 à T8 | 62 pass, 0 fail, 872 expect() | ✅ PASS |
 | 2026-12-31 | Lot 1, vérificateur indépendant : suite, sept tableaux rendus (PC seul fr et en, avec PE), page web | T1 à T8 ; aucune erreur de collecte sur les clés du lot | 62 pass, 0 fail ; 21 tableaux identiques à l'attendu ; `cfg.bonds` hors catalogue ; « Bonds et uplinks » absent du site | ✅ PASS |
+| 2026-12-31 | Revue indépendante du diff, axe justesse | Aucun défaut | 6 constats confirmés : note Files reprise par le rapport d'écarts ; raison fausse quand le PE a répondu sans la version ; VM non protégée comptée par sa catégorie ; 0 VM sur un parc non AHV ; 0 VG si `$expand` est ignoré ou sans catégorie ; ligne en double sans bridge ni interface | ❌ → corrigé |
+| 2026-12-31 | Corrections de la revue + 7 assertions de non-régression | Chaque assertion échoue sur le code d'avant la revue, passe après | Avant : 4 tests en échec ; après : 63 pass, 0 fail, 880 expect() ; sept tableaux rendus inchangés (auto-contrôle, même contexte) | ✅ PASS |
 
 ## Journal de session
 
@@ -170,4 +172,7 @@ Prism, PC seul en français et en anglais, puis avec le Prism Element), non cons
   (catégories, `schedule`, VM par `protectionPolicyState`, VG par associations de catégories) ; Files complété
   par l'inventaire des VM (FSVM `NTNX-<serveur>-<n>`), note de tableau pour ce que seul le PE sait ; comptes
   locaux retirés de 2.7 ; bonds fusionnés dans « Réseau détaillé », `cfg.bonds` supprimée.
-- 📋 Prochain : release 0.6.1, puis lot 2 (étapes 7 à 10).
+- ✅ Fait : vérificateur indépendant PASS ; revue du diff, 6 constats corrigés (comptes de VM et de VG jamais
+  affirmés sans être sus, raison de la note Files, note hors du rapport d'écarts, bond rapproché par son
+  virtual switch).
+- 📋 Prochain : commit du lot 1 et release 0.6.1 (décision de l'opérateur), puis lot 2 (étapes 7 à 10).
