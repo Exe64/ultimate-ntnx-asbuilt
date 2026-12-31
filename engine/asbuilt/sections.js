@@ -239,6 +239,43 @@ function fileServers(ctx) {
 }
 
 /** Les VM du PC, retrouvées dans l'inventaire v4 par leurs IP. */
+// Règles Flow (microseg v4, plan #29). Une règle se lit par ses champs plutôt que par son type : les
+// entités sécurisées, puis un côté source (flux entrant) ou destination (flux sortant) et ses services ;
+// à défaut une action dans le groupe, ou des groupes isolés l'un de l'autre. Catégories et groupes
+// arrivent par extId : ils sortent par leur nom, l'extId à défaut.
+function flowRuleRows(ctx, policy) {
+  const L = (fr, en) => (ctx.lang === 'en' ? en : fr);
+  const nameOf = (key) => { const m = new Map(ctx.pc.list(key).map(g => [g.extId, g.name])); return (id) => m.get(id) || id; };
+  const ag = nameOf('v4_address_groups'), sg = nameOf('v4_service_groups'), eg = nameOf('v4_entity_groups');
+  const join = (xs) => xs.flat().filter(v => v != null && v !== '').join(', ') || null;
+  const group = (ids, entityGroup) => join([categoryNames(ctx, arr(ids).map(extId => ({ extId }))), entityGroup ? eg(entityGroup) : null]);
+  const subnet = (x) => (x?.value ? [x.value, x.prefixLength].filter(v => v != null).join('/') : null);
+  const ports = (proto, list) => arr(list).map(x => `${proto} ${[...new Set([x.startPort, x.endPort ?? x.startPort])].join('-')}`);
+  const icmp = (proto, list) => arr(list).map(x => (x.type == null ? proto : `${proto} ${[x.type, x.code].filter(v => v != null).join('/')}`));
+  const services = (s, groups) => (s.isAllProtocolAllowed ? L('Tous', 'All') : join([
+    arr(groups).map(sg), ports('TCP', s.tcpServices), ports('UDP', s.udpServices), icmp('ICMP', s.icmpServices), icmp('ICMPv6', s.icmpV6Services)]));
+  const ALLOW = { ALL: L('Tout', 'All'), NONE: L('Aucun', 'None') };
+  const side = (s, k) => join([ALLOW[s[`${k}AllowSpec`]] ?? s[`${k}AllowSpec`], group(s[`${k}CategoryReferences`], s[`${k}EntityGroupReference`]),
+    subnet(s[`${k}Subnet`]), subnet(s[`${k}Ipv6Subnet`]), arr(s[`${k}AddressGroupReferences`]).map(ag)]);
+  const ACTION = { ALLOW: L('autorisé', 'allowed'), DENY: L('refusé', 'denied') };
+
+  return arr(policy.rules).flatMap((r) => {
+    const s = r.spec || {};
+    const row = (dir, secured, peer, svc) => ctx.row([policy.name, dir, secured, peer, svc], 'api');
+    const secured = group(s.securedGroupCategoryReferences, s.securedGroupEntityGroupReference);
+    if (s.firstIsolationGroup || s.secondIsolationGroup) return [row('Isolation', group(s.firstIsolationGroup), group(s.secondIsolationGroup), null)];
+    if (s.spec?.isolationGroups) {
+      return [row('Isolation', arr(s.spec.isolationGroups).map(g => group(g.groupCategoryReferences, g.groupEntityGroupReference)).filter(Boolean).join(' ↔ '), null, null)];
+    }
+    if (s.securedGroupAction) {
+      return [row(`${L('Intra-groupe', 'Intra-group')} (${ACTION[s.securedGroupAction] ?? s.securedGroupAction})`, secured, null, services(s, s.securedGroupServiceReferences))];
+    }
+    const sides = [['src', L('Entrant', 'Inbound')], ['dest', L('Sortant', 'Outbound')]].map(([k, dir]) => [dir, side(s, k)]).filter(([, peer]) => peer);
+    const svc = services(s, s.serviceGroupReferences);
+    return sides.length ? sides.map(([dir, peer]) => row(dir, secured, peer, svc)) : [row(ctx.f.label(r.type), secured, null, svc)];
+  });
+}
+
 function pcVms(ctx, ips) {
   if (!ips.length) return [];
   const ipsOf = (v) => (v.nics || []).flatMap(n => [
@@ -756,6 +793,28 @@ const PC_SECTIONS = [
           { fr: 'État', en: 'State' }, { fr: 'Description', en: 'Description' },
         ],
         rows: pols.map(p => ctx.row([p.name, ctx.f.label(p.type), ctx.f.label(p.state), p.description || ''], 'api')),
+      };
+    },
+  },
+  // Plan #29 — le détail des flux, règle par règle : long sur une plateforme segmentée, donc décoché.
+  {
+    id: 'pc.flowrules', chapter: 'pc', kind: 'table', defaultEnabled: false,
+    title: { fr: 'Flow : règles des politiques de sécurité', en: 'Flow Network Security Policy Rules' },
+    keys: ['v4_network_security_policies'],
+    build: (ctx) => {
+      const pols = ctx.pc.list('v4_network_security_policies').filter(p => !p.isSystemDefined);
+      if (!pols.length) return null;
+      // Des politiques, mais aucune ne porte de champ `rules` : la liste ne les a pas rendues. Ce n'est
+      // pas « Non configuré ».
+      if (!pols.some(p => Array.isArray(p.rules))) {
+        return ctx.notCollected({ fr: 'règles absentes de la liste des politiques', en: 'rules missing from the policy list' });
+      }
+      return {
+        columns: [
+          { fr: 'Politique', en: 'Policy' }, { fr: 'Sens', en: 'Direction' }, { fr: 'Entités sécurisées', en: 'Secured Entities' },
+          { fr: 'Source ou destination', en: 'Source or Destination' }, { fr: 'Services', en: 'Services' },
+        ],
+        rows: pols.flatMap(p => flowRuleRows(ctx, p)),
       };
     },
   },

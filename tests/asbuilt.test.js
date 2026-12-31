@@ -158,7 +158,26 @@ test('collecte sur un Prism auto-signé → bundle → .docx', async () => {
     expect(peKv('cfg.remotesupport')).toEqual({ 'Activé': 'Non', 'État du tunnel': 'DISCONNECTED' });
     expect(peAll.find(x => x.id === 'cfg.unprotected').rows.map(r => r.cells)).toEqual([['app-01', 'gondor-1', 'on']]);
     expect(cells('pc.images')).toEqual([['ubuntu-24.04', 'DISK_IMAGE', '4.00 Go', 'Gondor']]);
-    expect(cells('pc.flow')).toEqual([['web-app', 'APPLICATION', 'ENFORCE', null]]);
+    expect(cells('pc.flow')).toEqual([['web-app', 'APPLICATION', 'ENFORCE', null], ['prod-dev', 'ISOLATION', 'MONITOR', null]]);
+    // Plan #29 : règles Flow, une ligne par flux ; section décochée, politiques livrées avec Flow exclues.
+    expect(sheet.some(x => x.id === 'pc.flowrules')).toBe(false);
+    const rules = (b, lang = 'fr') => buildAsBuiltModel({ bundle: b, lang, enabled: null }).sections.find(x => x.id === 'pc.flowrules');
+    expect(rules(bundle).rows.map(r => r.cells)).toEqual([
+      ['web-app', 'Entrant', 'App: SQL', 'bureaux, ag-unknown', 'web, TCP 8000-8080'],
+      ['web-app', 'Entrant', 'App: SQL', '10.0.5.0/24', 'UDP 53, ICMP, ICMP 8/0'],
+      ['web-app', 'Sortant', 'vdi', 'Tout', 'Tous'],
+      ['web-app', 'Intra-groupe (refusé)', 'App: SQL', null, null],
+      ['prod-dev', 'Isolation', 'App: SQL', 'App: AD', null],
+    ]);
+    expect(rules(bundle, 'en').columns).toEqual(['Policy', 'Direction', 'Secured Entities', 'Source or Destination', 'Services']);
+    expect(rules(bundle, 'en').rows.map(r => r.cells.slice(1)).slice(2, 4)).toEqual([['Outbound', 'vdi', 'All', 'All'], ['Intra-group (denied)', 'App: SQL', null, null]]);
+    // Des groupes, seuls l'identifiant et le nom sont gardés.
+    expect(bundle.pc.data.v4_address_groups.data).toEqual([{ extId: 'ag-1', name: 'bureaux' }]);
+    expect(JSON.stringify(bundle)).not.toMatch(/k-creator/);
+    // Une liste de politiques sans leurs règles : « Non collecté », pas « Non configuré » ; des politiques sans règle : « Non configuré ».
+    const pols = (f) => ({ ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, v4_network_security_policies: { data: bundle.pc.data.v4_network_security_policies.data.map(f) } } } });
+    expect(rules(pols(({ rules: _, ...p }) => p)).emptyText).toBe('Non collecté — règles absentes de la liste des politiques');
+    expect(rules(pols(p => ({ ...p, rules: [] }))).emptyText).toBe('Non configuré');
     // Plan #24 : Files détaillé. Le PC donne partages, snapshots, réplication et quotas ; le PE (vfilers) le reste.
     // Plan #28 : Files a son chapitre, décoché par défaut ; on lit le document toutes sections cochées.
     const all = buildAsBuiltModel({ bundle, lang: 'fr', enabled: null });
@@ -368,6 +387,9 @@ test('Flow non activé : le 403 de microseg vaut « Non configuré », pas une e
     const bundle = await collectPcBundle({ pcHost: prism.host, pcUser: 'admin', pcPass: 'secret', ignoreSSL: true });
     expect(bundle.pc.source.errors.map(e => e.key)).not.toContain('v4_network_security_policies');
     expect(buildAsBuiltModel({ bundle, lang: 'fr' }).sections.find(x => x.id === 'pc.flow').emptyText).toBe('Non configuré');
+    // Plan #29 : les groupes Flow répondent le même 403, et les règles se disent « Non configuré ».
+    expect(bundle.pc.source.errors.map(e => e.key).filter(k => /groups/.test(k))).toEqual([]);
+    expect(buildAsBuiltModel({ bundle, lang: 'fr', enabled: null }).sections.find(x => x.id === 'pc.flowrules').emptyText).toBe('Non configuré');
   } finally { prism.stop(); }
 });
 

@@ -81,10 +81,28 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       } });
       if (pathname.endsWith('/content/images')) return Response.json({ data: [{ name: 'ubuntu-24.04', type: 'DISK_IMAGE', sizeBytes: 4 * 2 ** 30, clusterLocationExtIds: ['c-1'] }] });
       // Flow non activé : microseg répond 403, même à un admin (vu sur le lab).
+      // Plan #29 : règles au format de la spec microseg v4 (SDK 4.3.3) — entrant par groupe d'adresses et
+      // par sous-réseau, sortant vers tout, intra-groupe, isolation de deux environnements.
       if (pathname.endsWith('/config/policies')) return flowEnabled ? Response.json({ data: [
-        { name: 'web-app', type: 'APPLICATION', state: 'ENFORCE', isSystemDefined: false },
-        { name: 'built-in', type: 'QUARANTINE', state: 'ENFORCE', isSystemDefined: true },
+        { name: 'web-app', type: 'APPLICATION', state: 'ENFORCE', isSystemDefined: false, rules: [
+          { type: 'APPLICATION', spec: { $objectType: 'microseg.v4.config.ApplicationRuleSpec', securedGroupCategoryReferences: ['cat-sql'],
+            srcAddressGroupReferences: ['ag-1', 'ag-unknown'], serviceGroupReferences: ['sg-1'], tcpServices: [{ startPort: 8000, endPort: 8080 }] } },
+          { type: 'APPLICATION', spec: { securedGroupCategoryReferences: ['cat-sql'], srcSubnet: { value: '10.0.5.0', prefixLength: 24 },
+            udpServices: [{ startPort: 53, endPort: 53 }], icmpServices: [{ isAllAllowed: true }, { type: 8, code: 0 }] } },
+          { type: 'APPLICATION', spec: { securedGroupEntityGroupReference: 'eg-1', destAllowSpec: 'ALL', isAllProtocolAllowed: true } },
+          { type: 'INTRA_GROUP', spec: { $objectType: 'microseg.v4.config.IntraEntityGroupRuleSpec', securedGroupCategoryReferences: ['cat-sql'], securedGroupAction: 'DENY' } },
+        ] },
+        { name: 'prod-dev', type: 'ISOLATION', state: 'MONITOR', isSystemDefined: false, rules: [
+          { type: 'TWO_ENV_ISOLATION', spec: { firstIsolationGroup: ['cat-sql'], secondIsolationGroup: ['cat-dc'] } },
+        ] },
+        { name: 'built-in', type: 'QUARANTINE', state: 'ENFORCE', isSystemDefined: true, rules: [{ type: 'QUARANTINE', spec: { srcAllowSpec: 'NONE' } }] },
       ] }) : new Response('{}', { status: 403 });
+      if (/\/microseg\/.*\/config\/(address|service|entity)-groups$/.test(pathname)) {
+        if (!flowEnabled) return new Response('{}', { status: 403 });
+        return Response.json({ data: { address: [{ extId: 'ag-1', name: 'bureaux', ipv4Addresses: [{ value: '10.9.0.0', prefixLength: 16 }], createdBy: 'k-creator' }],
+          service: [{ extId: 'sg-1', name: 'web', tcpServices: [{ startPort: 443, endPort: 443 }] }],
+          entity: [{ extId: 'eg-1', name: 'vdi' }] }[pathname.match(/(address|service|entity)-groups$/)[1]] });
+      }
       // Plan #24 : formes de la spec files v4.0 (SDK 4.0.1). Le PE dit le reste (`/v1/vfilers`, forme supposée).
       if (pathname.endsWith('/config/file-servers')) return Response.json({ data: [{ extId: 'fs-1', name: 'files01' }] });
       if (pathname.endsWith('/config/file-servers/fs-1/mount-targets')) return Response.json({ data: [

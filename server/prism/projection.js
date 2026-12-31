@@ -23,6 +23,7 @@ const PC_KEYS = [
   'v4_directory_services', 'v4_protection_policies', 'v4_recovery_points',
   'v4_license_keys', 'v4_categories', 'v4_category_associations', 'v4_lcm_entities', 'v4_domain_managers',
   'v4_rsyslog', 'v4_pc_rsyslog', 'v4_ssl_certificates', 'v4_images', 'v4_network_security_policies', 'v4_vpcs',
+  'v4_address_groups', 'v4_service_groups', 'v4_entity_groups',
   'v4_file_servers', 'v4_object_stores', 'v4_volume_groups',
   'v4_host_nics', 'v4_cvms', 'v4_license_entitlements', 'v4_license_compliances', 'v4_license_inventory', 'v4_recovery_plans',
   'v4_key_management_servers', 'v4_saml_identity_providers', 'v4_alert_email_config',

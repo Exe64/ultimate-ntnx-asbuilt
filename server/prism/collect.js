@@ -46,6 +46,11 @@ const PC_ENDPOINTS = [
   // ponytail: un compte sans droit sur Flow activé passerait aussi pour « aucun » ; le distinguer
   // demanderait de lire l'état d'activation de Flow.
   ['v4_network_security_policies', 'microseg', '/config/policies',           { absentOk: true, absentStatus: [403] }],
+  // Plan #29 — groupes que les règles Flow désignent par extId : seul leur nom sert au document. Même
+  // 403 que les politiques quand Flow n'est pas activé ; les entity groups manquent aux PC anciens (404).
+  ['v4_address_groups',      'microseg',       '/config/address-groups',     { absentOk: true, absentStatus: [403], pick: ['extId', 'name'] }],
+  ['v4_service_groups',      'microseg',       '/config/service-groups',     { absentOk: true, absentStatus: [403], pick: ['extId', 'name'] }],
+  ['v4_entity_groups',       'microseg',       '/config/entity-groups',      { absentOk: true, absentStatus: [403], pick: ['extId', 'name'] }],
   ['v4_vpcs',                'networking',     '/config/vpcs',               { absentOk: true }],
   ['v4_file_servers',        'files',          '/config/file-servers',       { absentOk: true }],
   ['v4_object_stores',       'objects',        '/config/object-stores',      { absentOk: true }],
