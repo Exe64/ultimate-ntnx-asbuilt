@@ -294,6 +294,10 @@ async function collectPc(client) {
     ...(d?.transports || []).map(t => ({ kind: 'transport', protocol: t.protocol, port: t.port })),
   ]);
   await perCluster(client, out, clusters, 'v4_rsyslog', '/rsyslog-servers', (d) => d || []);
+  // Plan #29 — syslog du Prism Central : même chemin, sous l'extId que le PC porte dans `v4_clusters`.
+  // Clé à part, sans référence de cluster dans la projection : elle reste au niveau du PC.
+  await perCluster(client, out, (out.data.v4_clusters?.data || []).filter(c => c.extId && isPrismCentral(c)),
+    'v4_pc_rsyslog', '/rsyslog-servers', (d) => d || []);
   // Certificat SSL (clustermgmt v4.2+) : la réponse porte la clé privée ; on n'en garde que ce
   // qu'on lit dans le certificat public.
   await perCluster(client, out, clusters, 'v4_ssl_certificates', '/ssl-certificate', (d) => (d ? [certInfo(d)] : []));

@@ -71,6 +71,11 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       if (pathname.endsWith('/config/clusters/c-1/rsyslog-servers')) return Response.json({ data: [
         { serverName: 'siem', ipAddress: { ipv4: { value: '10.0.0.9' } }, port: 514, networkProtocol: 'UDP', modules: [{ name: 'AUDIT', logSeverityLevel: 'INFO' }] },
       ] });
+      // Plan #29 : le syslog du Prism Central se lit sous son propre extId de cluster.
+      if (pathname.endsWith('/config/clusters/pc-1/rsyslog-servers')) return Response.json({ data: [
+        { serverName: 'siem-pc', ipAddress: { ipv4: { value: '10.0.0.9' } }, port: 6514, networkProtocol: 'TCP',
+          modules: [{ name: 'API_AUDIT', logSeverityLevel: 'INFO' }, { name: 'FLOW', logSeverityLevel: 'WARNING' }] },
+      ] });
       if (pathname.endsWith('/config/clusters/c-1/ssl-certificate')) return Response.json({ data: {
         publicCertificate: fs.readFileSync(`${dir}/c.pem`, 'utf8'), privateKey: 'k-sslkey', passphrase: 'k-sslpass', privateKeyAlgorithm: 'RSA_2048',
       } });

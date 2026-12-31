@@ -158,6 +158,17 @@ const licenseQty = (ctx, q, meter) => (q == null ? null : [+Number(q).toFixed(2)
 // Plan #29 : une compression activée se dit avec son délai — nul, elle est en ligne ; sinon différée.
 const compressionLabel = (ctx, c) => (c.compression !== true || c.compressionDelaySecs == null ? ctx.f.bool(c.compression)
   : c.compressionDelaySecs > 0 ? `Post-process (${ctx.f.duration(c.compressionDelaySecs)})` : 'Inline');
+// Serveurs syslog (clustermgmt v4) : le même tableau pour un cluster et pour le Prism Central (plan #29).
+const syslogTable = (ctx, srv) => (!srv.length ? null : {
+  columns: [
+    { fr: 'Serveur', en: 'Server' }, { fr: 'Adresse', en: 'Address' }, { fr: 'Port', en: 'Port' },
+    { fr: 'Protocole', en: 'Protocol' }, { fr: 'Modules', en: 'Modules' },
+  ],
+  rows: srv.map(r => ctx.row([
+    r.serverName, addr(r.ipAddress), r.port, r.networkProtocol,
+    (r.modules || []).map(m => `${m.name} (${m.logSeverityLevel})`).join(', '),
+  ], 'api')),
+});
 
 const PE_ONLY = { fr: 'disponible avec les identifiants Prism Element', en: 'available with Prism Element credentials' };
 const PE_SILENT = { fr: 'non renseigné par le Prism Element', en: 'not reported by Prism Element' };
@@ -584,6 +595,13 @@ const PC_SECTIONS = [
         ],
       };
     },
+  },
+  // Plan #29 — syslog du Prism Central lui-même, lu sous son extId de cluster (`v4_pc_rsyslog`).
+  {
+    id: 'pc.syslog', chapter: 'pc', kind: 'table',
+    title: { fr: 'Syslog', en: 'Remote Syslog' },
+    keys: ['v4_pc_rsyslog'],
+    build: (ctx) => syslogTable(ctx, ctx.pc.list('v4_pc_rsyslog')),
   },
   {
     id: 'pc.storagepolicies', chapter: 'pc', kind: 'table', defaultEnabled: false,
@@ -1740,20 +1758,7 @@ const CFG_SECTIONS = [
     id: 'cfg.syslog', chapter: 'cfg', kind: 'table',
     title: { fr: 'Syslog', en: 'Remote Syslog' },
     keys: ['v4_rsyslog'],
-    build: (ctx) => {
-      const srv = ctx.cluster.list('v4_rsyslog');
-      if (!srv.length) return null;
-      return {
-        columns: [
-          { fr: 'Serveur', en: 'Server' }, { fr: 'Adresse', en: 'Address' }, { fr: 'Port', en: 'Port' },
-          { fr: 'Protocole', en: 'Protocol' }, { fr: 'Modules', en: 'Modules' },
-        ],
-        rows: srv.map(r => ctx.row([
-          r.serverName, addr(r.ipAddress), r.port, r.networkProtocol,
-          (r.modules || []).map(m => `${m.name} (${m.logSeverityLevel})`).join(', '),
-        ], 'api')),
-      };
-    },
+    build: (ctx) => syslogTable(ctx, ctx.cluster.list('v4_rsyslog')),
   },
   {
     id: 'cfg.proxy', chapter: 'cfg', kind: 'table',

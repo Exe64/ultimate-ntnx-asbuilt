@@ -246,6 +246,16 @@ test('PC seul : le document se passe du Prism Element', async () => {
     expect(cells('cfg.cvm')[0][1]).toBe('32.00 Go');
     expect(cells('cfg.cvm')[0][3]).toBe('10.0.0.21');
     expect(kv('pc.alerts')).toMatchObject({ 'Alertes par e-mail': 'Oui', Destinataires: 'ops@gondor.local', 'Copie au support Nutanix': 'nos-alerts@nutanix.com' });
+    // Plan #29 : le syslog du Prism Central a sa section ; celui du cluster ne s'y mêle pas.
+    expect(cells('pc.syslog')).toEqual([['siem-pc', '10.0.0.9', 6514, 'TCP', 'API_AUDIT (INFO), FLOW (WARNING)']]);
+    expect(cells('cfg.syslog')).toEqual([['siem', '10.0.0.9', 514, 'UDP', 'AUDIT (INFO)']]);
+    expect(bundle.clusters[0].data.v4_pc_rsyslog).toBeUndefined();
+    // Non lu (PC qui refuse le chemin) : « Non collecté » et sa raison, jamais « Non configuré ».
+    const noPcSyslog = { ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, v4_pc_rsyslog: undefined },
+      source: { ...bundle.pc.source, errors: [...bundle.pc.source.errors, { key: 'v4_pc_rsyslog', error: '404 Not Found' }] } } };
+    expect(buildAsBuiltModel({ bundle: noPcSyslog, lang: 'fr' }).sections.find(x => x.id === 'pc.syslog').emptyText).toBe('Non collecté — v4_pc_rsyslog : 404 Not Found');
+    expect(buildAsBuiltModel({ bundle: { ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, v4_pc_rsyslog: { data: [] } } } }, lang: 'fr' }).sections
+      .find(x => x.id === 'pc.syslog').emptyText).toBe('Non configuré');
     expect(cells('pc.recoveryplans')).toEqual([['RP-Gondor', 'Gondor', 'Prism Central distant', null]]);
     expect(cells('sec.directories')).toContainEqual(['adfs', 'SAML', null, 'https://adfs.gondor.local/metadata', null]);
     // Files sans PE (plan #24) : le PC donne serveurs et partages ; version, FSVM, réseau et AD attendent le PE.
