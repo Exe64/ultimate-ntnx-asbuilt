@@ -1436,34 +1436,21 @@ const CFG_SECTIONS = [
   {
     id: 'cfg.vswitches', chapter: 'cfg', kind: 'table',
     title: { fr: 'Réseau détaillé', en: 'Detailed Networking' },
-    keys: ['v4_virtual_switches'],
+    // Plan #29 : les bonds (nom, LACP) se lisent ici, sur la ligne de leur virtual switch — l'ancienne
+    // section « Bonds et uplinks » redisait le mode et les interfaces.
+    keys: ['v4_virtual_switches', 'v4_uplink_bonds'],
     build: (ctx) => {
       const vs = ctx.cluster.vswitches;
       if (!vs.length) return null;
       return {
         columns: [
           { fr: 'Virtual switch', en: 'Virtual Switch' }, { fr: 'Nœud', en: 'Node' },
-          { fr: 'Bridge', en: 'Bridge' }, { fr: 'Mode de bond', en: 'Bond Mode' },
-          { fr: 'MTU', en: 'MTU' }, { fr: 'Uplinks', en: 'Uplinks' },
+          { fr: 'Bridge', en: 'Bridge' }, { fr: 'Bond', en: 'Bond' }, { fr: 'Mode de bond', en: 'Bond Mode' },
+          { fr: 'LACP', en: 'LACP' }, { fr: 'MTU', en: 'MTU' }, { fr: 'Uplinks', en: 'Uplinks' },
         ],
         rows: vs.map(v => ctx.row([
-          v.name, v.node, v.bridge, ctx.f.label(v.bondMode), v.mtu, v.uplinks.join(', '),
+          v.name, v.node, v.bridge, v.bond, ctx.f.label(v.bondMode), ctx.f.label(v.lacp), v.mtu, v.uplinks.join(', '),
         ], 'api')),
-      };
-    },
-  },
-  {
-    id: 'cfg.bonds', chapter: 'cfg', kind: 'table',
-    title: { fr: 'Bonds et uplinks', en: 'Uplink Bonds' },
-    keys: ['v4_uplink_bonds'],
-    build: (ctx) => {
-      if (!ctx.cluster.bonds.length) return null;
-      return {
-        columns: [
-          { fr: 'Bond', en: 'Bond' }, { fr: 'Nœud', en: 'Node' }, { fr: 'Virtual switch', en: 'Virtual Switch' },
-          { fr: 'Mode', en: 'Mode' }, { fr: 'LACP', en: 'LACP' }, { fr: 'Interfaces', en: 'Interfaces' },
-        ],
-        rows: ctx.cluster.bonds.map(b => ctx.row([b.name, b.node, b.vswitch, ctx.f.label(b.type), ctx.f.label(b.lacp), b.nics.join(', ')], 'api')),
       };
     },
   },

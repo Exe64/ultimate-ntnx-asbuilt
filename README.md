@@ -149,7 +149,7 @@ the check off (see [Advanced settings](#advanced-settings)).
 2. **Connect to Prism Central**: address and account (read-only is enough), then *Detect clusters*.
 3. **Prism Element add-ons (optional)**: Prism Central credentials are enough for the document.
    Prism Element credentials only add high availability, storage pool names and ILM thresholds, and
-   legacy protection domains, plus the Nutanix Files server details (version, FSVMs, networks, DNS, AD);
+   legacy protection domains, plus the Nutanix Files server details (version, networks, DNS, AD);
    enter them per cluster and *Collect*, or *Skip*.
 4. **NDB (optional)**: the address and an account of a Nutanix Database Service appliance add its
    chapter to the document; *Collect NDB*, or *Skip*.

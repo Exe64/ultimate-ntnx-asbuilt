@@ -253,11 +253,11 @@ function vswitchesFrom(list, clusterUuid, nodes, nodePorts) {
     const clusters = Array.isArray(vs.clusters) ? vs.clusters : [];
     const own = clusters.filter(c => c.extId === clusterUuid);
     const hosts = (own.length ? own : clusters).flatMap(c => c.hosts || []);
-    if (!hosts.length) return [{ ...base, node: null, bridge: null, uplinks: [] }];
+    if (!hosts.length) return [{ ...base, node: null, bridge: null, nicNames: [], uplinks: [] }];
     return hosts.map(h => {
       const node = nodeName.get(h.extId) || h.extId || null;
       return {
-        ...base, node, bridge: h.internalBridgeName || null,
+        ...base, node, bridge: h.internalBridgeName || null, nicNames: (h.hostNics || []).map(String),
         uplinks: (h.hostNics || []).map(nic => {
           const speed = speeds.get(node)?.get(nic);
           return speed ? `${nic} (${speed})` : String(nic);
@@ -265,6 +265,25 @@ function vswitchesFrom(list, clusterUuid, nodes, nodePorts) {
       };
     });
   });
+}
+
+/**
+ * Plan #29 — un seul tableau réseau par nœud : chaque ligne de virtual switch reçoit le nom et l'état
+ * LACP de son bond, reconnu sur le même hôte à son nom (`<bridge>-up`) ou à une interface commune.
+ * Un bond sans virtual switch lu (liste en erreur) garde sa ligne.
+ */
+function withBonds(vswitches, bonds) {
+  const left = new Set(bonds);
+  const rows = vswitches.map(v => {
+    const bond = bonds.find(b => left.has(b) && b.node === v.node
+      && (b.name === `${v.bridge}-up` || b.nicNames.some(n => v.nicNames.includes(n))));
+    if (!bond) return { ...v, bond: null, lacp: null };
+    left.delete(bond);
+    return { ...v, bond: bond.name, lacp: bond.lacp, bondMode: v.bondMode || bond.type };
+  });
+  return [...rows, ...[...left].map(b => ({
+    name: b.vswitch, node: b.node, bridge: null, bond: b.name, bondMode: b.type, lacp: b.lacp, mtu: null, uplinks: b.nics,
+  }))];
 }
 
 const networkFromV2 = (n) => ({
@@ -452,6 +471,7 @@ export function normalizeCluster(entry, plan = {}) {
   const bonds = list('v4_uplink_bonds').map(b => ({
     name: b.name || null, node: nodeName.get(b.hostReference) || b.hostReference || null,
     vswitch: b.virtualSwitchInfo?.name || null, type: b.type || null, lacp: b.lacpStatus || null,
+    nicNames: (b.hostNicReferences || []).map(r => nicById.get(r?.extId ?? r)?.name).filter(Boolean),
     nics: (b.hostNicReferences || []).map(r => {
       const id = r?.extId ?? r; // pc.7.6 : chaînes d'extId, la spec dit HostNicReference
       const nic = nicById.get(id);
@@ -482,8 +502,8 @@ export function normalizeCluster(entry, plan = {}) {
     blockModel: nodes.find(n => n.model)?.model || null,
     nodeCount: nodes.length || v4?.nodes?.numberOfNodes || v2?.num_nodes || null,
     cpuCores, memoryGb, storageTb,
-    nodes, cvms, containers, disks, networks, vms, firmware, storagePools, blocks, bonds,
-    vswitches: vswitchesFrom(list('v4_virtual_switches'), entry.extId || v4?.extId || v2?.uuid || null, nodes, nodePorts),
+    nodes, cvms, containers, disks, networks, vms, firmware, storagePools, blocks,
+    vswitches: withBonds(vswitchesFrom(list('v4_virtual_switches'), entry.extId || v4?.extId || v2?.uuid || null, nodes, nodePorts), bonds),
     nodePorts,
     managementServers: managementServers(net.managementServer, v2),
     one: get, list,

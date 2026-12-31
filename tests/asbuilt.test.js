@@ -263,7 +263,15 @@ test('PC seul : le document se passe du Prism Element', async () => {
     const every = buildAsBuiltModel({ bundle, lang: 'fr', enabled: null }).sections;
     const allCells = (id) => every.find(x => x.id === id).rows.map(r => r.cells);
     expect(get('cfg.snmptraps')).toBeDefined();   // plan #28 : cochée par défaut
-    expect(cells('cfg.bonds')).toEqual([['br0-up', 'gondor-1', 'vs0', 'Balance-TCP (LACP)', 'Négocié', 'eth0 (25G)']]);
+    // Plan #29 : le bond et son LACP se lisent sur la ligne de son virtual switch ; plus de section à part.
+    expect(cells('cfg.vswitches')).toEqual([['vs0', 'gondor-1', 'br0', 'br0-up', 'Balance-TCP (LACP)', 'Négocié', 9000, 'eth0 (25G)']]);
+    expect(SECTIONS.some(x => x.id === 'cfg.bonds')).toBe(false);
+    // Une liste de sections enregistrée avant le plan #29 cite encore `cfg.bonds` : identifiant ignoré.
+    expect(buildAsBuiltModel({ bundle, lang: 'fr', enabled: ['cfg.vswitches', 'cfg.bonds'] }).sections.map(x => x.id)).toEqual(['cfg.vswitches']);
+    // Virtual switches non lus : le bond garde sa ligne.
+    const { v4_virtual_switches, ...noVs } = bundle.clusters[0].data;
+    expect(buildAsBuiltModel({ bundle: { ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, v4_virtual_switches: undefined } }, clusters: [{ ...bundle.clusters[0], data: noVs }] }, lang: 'fr' })
+      .sections.find(x => x.id === 'cfg.vswitches').rows.map(r => r.cells)).toEqual([['vs0', 'gondor-1', null, 'br0-up', 'Balance-TCP (LACP)', 'Négocié', null, 'eth0 (25G)']]);
     expect(cells('cfg.segments')).toEqual([['backplane', 'Backplane', 3000, 9000, 'eth2']]);
     expect(allCells('cfg.snmptraps')).toEqual([['Trap', 'nms — 10.0.0.30', 162, 'UDP', 'V3', 'snmpuser'], ['Écoute', null, 161, 'UDP', null, null]]);
     expect(kv('cfg.storageconfig')).toMatchObject({ 'Réserve de reconstruction': 'Oui', "Seuil d'alerte de capacité résiliente": '75 %', 'Seuil de surallocation': '150 %', 'RF1 autorisé': 'Non' });

@@ -146,6 +146,10 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       if (pathname.endsWith('/config/key-management-servers')) return Response.json({ data: [{ name: 'kms-gondor', clientSecret: 'k-kms' }] });
       if (pathname.endsWith('/authn/saml-identity-providers')) return Response.json({ data: [{ name: 'adfs', idpMetadataUrl: 'https://adfs.gondor.local/metadata' }] });
       // Plan #18 : formes de la spec (networking, vmm, iam, lifecycle, clustermgmt, prism).
+      // Plan #29 : le virtual switch du bond, pour le tableau réseau fusionné.
+      if (pathname.endsWith('/config/virtual-switches')) return Response.json({ data: [
+        { extId: 'vs0', name: 'vs0', bondMode: 'BALANCE_TCP', mtu: 9000, clusters: [{ extId: 'c-1', hosts: names.map(([extId]) => ({ extId, internalBridgeName: 'br0', hostNics: ['eth0'] })) }] },
+      ] });
       if (pathname.endsWith('/config/uplink-bonds')) return Response.json({ data: [
         { name: 'br0-up', type: 'BALANCE_TCP', lacpStatus: 'NEGOTIATED', clusterReference: 'c-1', hostReference: 'h-1', hostNicReferences: ['nic-1'], virtualSwitchInfo: { name: 'vs0' } },
       ] });
