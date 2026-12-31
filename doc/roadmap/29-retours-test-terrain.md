@@ -231,8 +231,10 @@ et un VLAN externe.
   de règles Flow ni d'overlay n'a été relevée. La validation passe par le testeur.
 - 🚧 Hors plan, constaté par la relecture : une liste de sections enregistrée avant cette version rouvre les
   nouvelles sections décochées (`writeInputs`, `web/app.js`), contre la règle 1 de `template.js`. Antérieur.
-- 📋 Prochain : commit du lot 2, releases 0.6.1 puis 0.7.0 (décision de l'opérateur), retest par le testeur,
-  puis étapes 🧪 Tests et ✅ Validation.
+- ✅ Fait : lot 2 commité, un commit par étape ; `main` poussé ; releases v0.6.1 (lot 1) puis v0.7.0 (lot 2)
+  publiées, CI verte sur les deux tags (tests, binaires, installeurs Windows). Aucun correctif différentiel
+  (`.patch`) joint à ces deux releases : la mise à jour de l'application télécharge l'archive entière.
+- 📋 Prochain : retest par le testeur sur la v0.7.0, puis étapes 🧪 Tests et ✅ Validation.
 
 ### Session 2026-12-31
 - ✅ Fait : étape 1, inventaire sur les SDK officiels (tableau « Inventaire »).
