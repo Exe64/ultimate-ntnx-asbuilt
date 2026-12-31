@@ -196,6 +196,13 @@ test('PC seul : le document se passe du Prism Element', async () => {
     const cells = (id) => get(id).rows.map(r => r.cells);
 
     expect(kv('cfg.smtp')).toEqual({ Serveur: '10.0.0.7', Port: 25, 'Sécurité': 'STARTTLS', 'Expéditeur': 'asbuilt@gondor.local' });
+    // Plan #29 : compression lue sous son nom v4, dite avec son délai ; réserve explicite lue.
+    expect(cells('cfg.containeropts')).toEqual([
+      ['default-container', 2, 'Post-process (1 h)', 'OFF', 'POST_PROCESS', 'OFF'],
+      ['inline', 2, 'Inline', 'OFF', 'OFF', 'ON'],
+      ['raw', 2, 'Non', 'OFF', 'OFF', 'OFF'],
+    ]);
+    expect(cells('cfg.containers')[0]).toEqual(['default-container', '2.00 To', '2.00 To', '1.00 To']);
     expect(cells('cfg.proxy')).toEqual([['proxy', '10.0.0.8', 3128, 'HTTP, HTTPS', 'svc']]);
     expect(kv('cfg.encryption')).toMatchObject({ 'Données au repos': 'Non', 'Disques auto-chiffrants': 'Non', 'Données en transit': 'Non' });
     expect(kv('cfg.licensing')).toMatchObject({ Licence: 'NCI Pro, échéance 2030-01-01', 'Enregistré': 'Oui', 'Conformité': 'AOS : PRO, conforme' });

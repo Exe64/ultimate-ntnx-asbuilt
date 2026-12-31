@@ -138,6 +138,10 @@ const METERS = {
 };
 const licenseQty = (ctx, q, meter) => (q == null ? null : [+Number(q).toFixed(2), METERS[meter]?.[ctx.lang] ?? meter].filter(v => v != null).join(' '));
 
+// Plan #29 : une compression activée se dit avec son délai — nul, elle est en ligne ; sinon différée.
+const compressionLabel = (ctx, c) => (c.compression !== true || c.compressionDelaySecs == null ? ctx.f.bool(c.compression)
+  : c.compressionDelaySecs > 0 ? `Post-process (${ctx.f.duration(c.compressionDelaySecs)})` : 'Inline');
+
 const PE_ONLY = { fr: 'disponible avec les identifiants Prism Element', en: 'available with Prism Element credentials' };
 const VFILERS_UNREAD = { fr: 'serveurs Files non lus sur le Prism Element (vfilers_v1)', en: 'Files servers not read from Prism Element (vfilers_v1)' };
 
@@ -1519,7 +1523,7 @@ const CFG_SECTIONS = [
           { fr: 'Dédup HDD', en: 'HDD Dedup' }, { fr: 'Erasure coding', en: 'Erasure Coding' },
         ],
         rows: cs.map(c => ctx.row([
-          c.name, c.rf, ctx.f.bool(c.compression), ctx.f.onOff(c.ssdDedup),
+          c.name, c.rf, compressionLabel(ctx, c), ctx.f.onOff(c.ssdDedup),
           ctx.f.onOff(c.hddDedup), ctx.f.onOff(c.erasureCoding),
         ], 'api')),
       };

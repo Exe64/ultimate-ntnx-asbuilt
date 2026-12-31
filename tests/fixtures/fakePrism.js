@@ -107,6 +107,13 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       if (pathname.endsWith('/config/clusters/c-1/cvms')) return Response.json({ data: [
         { name: 'gondor-1-CVM', clusterExtId: 'c-1', numVcpus: 1, memorySizeBytes: 32 * 2 ** 30, ipAddress: { ipv4: { value: '10.0.0.21' } } },
       ] });
+      // Plan #29 : forme de la spec clustermgmt (SDK 4.4.2).
+      if (pathname.endsWith('/config/storage-containers')) return Response.json({ data: [
+        { name: 'default-container', clusterExtId: 'c-1', maxCapacityBytes: 2 ** 41, logicalExplicitReservedCapacityBytes: 2 ** 40, replicationFactor: 2,
+          isCompressionEnabled: true, compressionDelaySecs: 3600, erasureCode: 'OFF', cacheDeduplication: 'OFF', onDiskDedup: 'POST_PROCESS' },
+        { name: 'inline', clusterExtId: 'c-1', maxCapacityBytes: 2 ** 41, replicationFactor: 2, isCompressionEnabled: true, compressionDelaySecs: 0, erasureCode: 'ON', cacheDeduplication: 'OFF', onDiskDedup: 'OFF' },
+        { name: 'raw', clusterExtId: 'c-1', maxCapacityBytes: 2 ** 41, replicationFactor: 2, isCompressionEnabled: false, erasureCode: 'OFF', cacheDeduplication: 'OFF', onDiskDedup: 'OFF' },
+      ] });
       if (pathname.endsWith('/config/disks')) return Response.json({ data: [
         { nodeExtId: 'h-1', hostName: 'gondor-1', clusterExtId: 'c-1', storagePoolExtId: 'sp-1', diskSizeBytes: 2 ** 40, serialNumber: 'D-1',
           storageTier: 'SSD', status: 'NORMAL', diskAdvanceConfig: { isSelfEncryptingDrive: false } },
