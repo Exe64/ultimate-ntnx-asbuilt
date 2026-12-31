@@ -56,6 +56,10 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       if (pathname.endsWith('/ahv/config/vms')) return Response.json({ data: [
         { name: 'PCVM-1', cluster: { extId: 'c-1' }, numSockets: 6, numCoresPerSocket: 1, memorySizeBytes: 26 * 2 ** 30,
           nics: [{ networkInfo: { ipv4Config: { ipAddress: { value: '10.0.0.50' } } } }] },
+        // Plan #29 : une VM dit quelle politique la protège ; à défaut, ses catégories le disent.
+        { name: 'sql-01', cluster: { extId: 'c-1' }, categories: [{ extId: 'cat-sql' }], protectionPolicyState: { policy: { extId: 'pp-gold' } } },
+        { name: 'sql-02', cluster: { extId: 'c-1' }, categories: [{ extId: 'cat-sql' }] },
+        { name: 'ad-01', cluster: { extId: 'c-1' }, categories: [{ extId: 'cat-dc' }], protectionPolicyState: { policy: { extId: 'pp-gold' } } },
       ] });
       if (pathname.endsWith('/config/clusters/c-1/snmp')) return Response.json({ data: { isEnabled: true, users: [{ username: 'snmpuser', authType: 'SHA', authKey: 'k-auth', privType: 'AES', privKey: 'k-priv' }],
         traps: [{ address: { ipv4: { value: '10.0.0.30' } }, port: 162, protocol: 'UDP', version: 'V3', username: 'snmpuser', recieverName: 'nms', communityString: 'k-community', engineId: 'k-engine' }],
@@ -143,9 +147,11 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       if (pathname.endsWith('/config/uplink-bonds')) return Response.json({ data: [
         { name: 'br0-up', type: 'BALANCE_TCP', lacpStatus: 'NEGOTIATED', clusterReference: 'c-1', hostReference: 'h-1', hostNicReferences: ['nic-1'], virtualSwitchInfo: { name: 'vs0' } },
       ] });
+      // `$expand=associations` (plan #29) : le nombre d'entités par catégorie et par type.
       if (pathname.endsWith('/config/categories')) return Response.json({ data: [
         { extId: 'cat-sql', key: 'App', value: 'SQL' }, { extId: 'cat-dc', key: 'App', value: 'AD' }, { extId: 'cat-h', key: 'Hosts', value: 'Fast' },
-      ] });
+      ].map(c => (new URL(req.url).searchParams.get('$expand') !== 'associations' ? c : { ...c, description: 'k-noise', associations: c.extId === 'cat-sql'
+        ? [{ categoryId: c.extId, resourceType: 'VM', count: 2 }, { categoryId: c.extId, resourceType: 'VOLUMEGROUP', count: 3 }] : [] })) });
       if (pathname.endsWith('/ahv/policies/vm-host-affinity-policies')) return Response.json({ data: [
         { name: 'sql-on-fast', vmCategories: [{ extId: 'cat-sql' }], hostCategories: [{ extId: 'cat-h' }], numVms: 2, numHosts: 1, numCompliantVms: 2, numNonCompliantVms: 0 },
       ] });
@@ -215,7 +221,16 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       ]);
       if (pathname.endsWith('/v1/cluster/remote_support')) return Response.json({ enable: { enabled: false }, tunnelDetails: { connectionStatus: { status: 'DISCONNECTED' }, httpProxy: { password: 'k-rsproxy' } } });
       if (pathname.endsWith('/v1/protection_domains/unprotected_vms')) return Response.json({ entities: [{ vmName: 'app-01', hostName: 'gondor-1', powerState: 'on', vdiskNames: ['k-vdisk'] }] });
-      if (pathname.endsWith('/config/protection-policies')) return Response.json({ data: [{ name: 'Gold' }] });
+      // Plan #29 : formes de la spec datapolicies v4 (SDK 4.3.3) — rétention linéaire, roll-up, synchrone.
+      if (pathname.endsWith('/config/protection-policies')) return Response.json({ data: [
+        { extId: 'pp-gold', name: 'Gold', categoryIds: ['cat-sql'], replicationConfigurations: [
+          { sourceLocationLabel: 'A', remoteLocationLabel: 'B', schedule: { recoveryPointType: 'CRASH_CONSISTENT', recoveryPointObjectiveTimeSeconds: 3600, retention: { $objectType: 'datapolicies.v4.config.LinearRetention', local: 24, remote: 12 } } },
+          { sourceLocationLabel: 'B', remoteLocationLabel: 'A', schedule: { recoveryPointObjectiveTimeSeconds: 3600, retention: { local: 24, remote: 12 } } }] },
+        { extId: 'pp-roll', name: 'Rollup', categoryIds: ['cat-dc'], replicationConfigurations: [
+          { schedule: { recoveryPointObjectiveTimeSeconds: 900, retention: { local: { snapshotIntervalType: 'DAILY', frequency: 7 }, remote: { snapshotIntervalType: 'WEEKLY', frequency: 4 } } } }] },
+        { extId: 'pp-sync', name: 'Sync', categoryIds: ['cat-h', 'cat-unknown'], replicationConfigurations: [
+          { schedule: { recoveryPointObjectiveTimeSeconds: 0, syncReplicationAutoSuspendTimeoutSeconds: 10 } }] },
+      ] });
       if (pathname.endsWith('/v1/storage_pools')) return Response.json({ entities: [{ name: 'default-storage-pool', storagePoolUuid: 'sp-1', capacity: 2 ** 41 }] });
       if (pathname.endsWith('/v1/vms')) return Response.json({ entities: [{ vmName: 'gondor-1-CVM', controllerVm: true, numVCpus: 8 }] });
       if (pathname.endsWith('/v1/snmp')) return Response.json({ enabled: true, snmpUsers: [{ username: 'peuser', authType: 'SHA', authKey: 'k-peauth', privType: 'AES', privKey: 'k-pepriv' }] });

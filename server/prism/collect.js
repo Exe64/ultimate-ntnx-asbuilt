@@ -34,6 +34,9 @@ const PC_ENDPOINTS = [
   ['v4_license_keys',        'licensing',      '/config/license-keys'],
   ['v4_categories',          'prism',          '/config/categories'],
   ['v4_lcm_entities',        'lifecycle',      '/resources/entities'],
+  // Plan #29 — nombre d'entités par catégorie (`associations`), pour compter les volume groups qu'une
+  // politique de protection couvre. Lu à part : un PC qui refuserait `$expand` garde ses catégories.
+  ['v4_category_associations', 'prism',        '/config/categories', { params: { $expand: 'associations' }, pick: ['extId', 'associations'] }],
   // Images et services : chemins relevés dans la spec officielle v4.0 de chaque namespace. Un
   // service optionnel non déployé (Flow, Files, Objects) ne sert pas son namespace : 404, ou 503 de la
   // passerelle qui ne trouve pas le service derrière (vu sur le lab), valent « aucun ».
@@ -207,7 +210,7 @@ const pcTask = (client) => ([key, ns, path, opts = {}]) => ({
         const r = await client.get(await compat.url(client, `prism.v4/${ns}`, path, { api: 'prism.v4' }));
         return { data: r.data?.data ? [r.data.data] : [] };
       }
-      const list = await listAll(client, `prism.v4/${ns}`, { suffix: path, pageSize: 100 });
+      const list = await listAll(client, `prism.v4/${ns}`, { suffix: path, pageSize: 100, params: opts.params });
       return { data: opts.pick ? list.map(x => Object.fromEntries(opts.pick.filter(k => x[k] !== undefined).map(k => [k, x[k]]))) : list };
     }
     // ponytail: un service déployé mais tombé répond aussi 503 et passerait pour « aucun » ; le

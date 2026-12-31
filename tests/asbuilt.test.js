@@ -203,6 +203,17 @@ test('PC seul : le document se passe du Prism Element', async () => {
       ['raw', 2, 'Non', 'OFF', 'OFF', 'OFF'],
     ]);
     expect(cells('cfg.containers')[0]).toEqual(['default-container', '2.00 To', '2.00 To', '1.00 To']);
+    // Plan #29 : catégories en clair, RPO et rétention lus sous `schedule`, VM et volume groups comptés.
+    expect(cells('pc.dataprotection')).toEqual([
+      ['Gold', 'App: SQL', '1 h', 'local 24, distant 12', 3, 3],
+      ['Rollup', 'App: AD', '15 min', 'local 7 j, distant 4 sem.', 0, 0],
+      ['Sync', 'Hosts: Fast, cat-unknown', 'Synchrone', null, 0, 0],
+    ]);
+    expect(JSON.stringify(bundle)).not.toMatch(/k-noise/);
+    // Associations non lues (PC qui refuse `$expand`) : pas de compte de volume groups, plutôt qu'un zéro.
+    const { v4_category_associations, ...noAssoc } = bundle.pc.data;
+    expect(buildAsBuiltModel({ bundle: { ...bundle, pc: { ...bundle.pc, data: noAssoc } }, lang: 'en' }).sections
+      .find(x => x.id === 'pc.dataprotection').rows.map(r => r.cells)[1]).toEqual(['Rollup', 'App: AD', '15 min', 'local 7 d, remote 4 wk', 0, null]);
     expect(cells('cfg.proxy')).toEqual([['proxy', '10.0.0.8', 3128, 'HTTP, HTTPS', 'svc']]);
     expect(kv('cfg.encryption')).toMatchObject({ 'Données au repos': 'Non', 'Disques auto-chiffrants': 'Non', 'Données en transit': 'Non' });
     expect(kv('cfg.licensing')).toMatchObject({ Licence: 'NCI Pro, échéance 2030-01-01', 'Enregistré': 'Oui', 'Conformité': 'AOS : PRO, conforme' });

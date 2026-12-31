@@ -49,6 +49,23 @@ const categoryNames = (ctx, refs) => {
   return (refs || []).map(r => byId.get(r.extId) || r.extId).join(', ');
 };
 
+// Planification d'une politique de protection (spec datapolicies v4, plan #29) : `schedule` porte le RPO
+// (0 = réplication synchrone) et une rétention, linéaire (un nombre) ou par roll-up (fréquence et période).
+const ROLLUP_UNITS = { HOURLY: ['h', 'h'], DAILY: ['j', 'd'], WEEKLY: ['sem.', 'wk'], MONTHLY: ['mois', 'mo'], YEARLY: ['an', 'yr'] };
+function protectionSchedule(ctx, p) {
+  const en = ctx.lang === 'en';
+  const uniq = (xs) => [...new Set(xs.filter(Boolean))].join(' ; ') || null;
+  const kept = (r) => (r && typeof r === 'object'
+    ? [r.frequency, ROLLUP_UNITS[r.snapshotIntervalType]?.[en ? 1 : 0] ?? r.snapshotIntervalType].filter(v => v != null).join(' ') : r);
+  const schedules = (p.replicationConfigurations || []).map(c => c.schedule).filter(Boolean);
+  return {
+    rpo: uniq(schedules.map(s => (s.recoveryPointObjectiveTimeSeconds === 0
+      ? (en ? 'Synchronous' : 'Synchrone') : ctx.f.duration(s.recoveryPointObjectiveTimeSeconds)))),
+    retention: uniq(schedules.map(s => [['local', kept(s.retention?.local)], [en ? 'remote' : 'distant', kept(s.retention?.remote)]]
+      .filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k} ${v}`).join(', '))),
+  };
+}
+
 // ─── Chapitre Présentation ────────────────────────────────────────────────────
 
 // Texte du document de référence. Le client et l'intégrateur ne sont nommés que s'ils sont connus :
@@ -487,17 +504,32 @@ const PC_SECTIONS = [
     build: (ctx) => {
       const pol = ctx.pc.list('v4_protection_policies');
       if (!pol.length) return null;
+      // Une clé non lue ne compte rien : mieux vaut une case vide qu'un zéro faux.
+      const vms = ctx.pc.one('v4_vms') !== undefined ? ctx.pc.list('v4_vms') : null;
+      const assoc = ctx.pc.one('v4_category_associations') !== undefined
+        ? new Map(ctx.pc.list('v4_category_associations').map(c => [c.extId, c.associations || []])) : null;
+      // Une VM dit elle-même quelle politique la protège ; sans cet état, on s'en remet à ses catégories.
+      const protects = (p, ids, v) => (v.protectionPolicyState?.policy?.extId
+        ? v.protectionPolicyState.policy.extId === p.extId
+        : (v.categories || []).some(c => ids.includes(c.extId)));
+      // ponytail: un volume group porté par deux catégories d'une même politique compte double ;
+      // l'exact demande un appel par volume group (`/category-associations`).
+      const vgs = (ids) => ids.flatMap(id => assoc.get(id) || []).filter(a => a.resourceType === 'VOLUMEGROUP')
+        .reduce((n, a) => n + (a.count || 0), 0);
       return {
         columns: [
           { fr: 'Nom', en: 'Name' }, { fr: 'Catégories', en: 'Categories' },
           { fr: 'RPO', en: 'RPO' }, { fr: 'Rétention', en: 'Retention' },
+          { fr: 'VM protégées', en: 'Protected VMs' }, { fr: 'VG protégés', en: 'Protected VGs' },
         ],
-        rows: pol.map(p => ctx.row([
-          p.name,
-          (p.categoryIds || []).join(', '),
-          ctx.f.duration(p.replicationConfigurations?.[0]?.scheduleConfig?.recoveryPointObjectiveTimeSeconds) ?? '',
-          p.replicationConfigurations?.[0]?.scheduleConfig?.retention?.localRetentionCount ?? '',
-        ], 'api')),
+        rows: pol.map(p => {
+          const ids = p.categoryIds || [];
+          const { rpo, retention } = protectionSchedule(ctx, p);
+          return ctx.row([
+            p.name, categoryNames(ctx, ids.map(extId => ({ extId }))), rpo, retention,
+            vms ? vms.filter(v => protects(p, ids, v)).length : null, assoc ? vgs(ids) : null,
+          ], 'api');
+        }),
       };
     },
   },
