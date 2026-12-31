@@ -195,17 +195,25 @@ const fsNetwork = (nets) => arr(nets).map(n => {
 function fileServers(ctx) {
   const pe = ctx.clusterList('vfilers_v1');
   const used = new Set();
+  // Plan #29 — sans le Prism Element, les FSVM se lisent dans l'inventaire des VM du PC : cluster, nombre,
+  // vCPU et mémoire. Seule la version reste propre au PE.
+  // ponytail: FSVM reconnues à leur nom, `NTNX-<serveur>-<n>` (convention de Files) ; aucune API ne les rattache.
+  const fsvms = (name) => (name ? ctx.pc.list('v4_vms').filter(vm => /^NTNX-(.+)-\d+$/i.exec(vm.name || '')?.[1].toLowerCase() === name.toLowerCase()) : []);
   const merge = (v4, v) => {
     if (v) used.add(v);
     const nvms = Array.isArray(v?.nvms) ? v.nvms : [];
+    const vms = fsvms(v4?.name || v?.name);
+    const vm = vms[0];
     const mem = first(v?.memoryGiB, v?.memoryGib, v?.memoryPerNvmGib,
-      v?.memoryMib != null ? v.memoryMib / 1024 : null, nvms[0]?.memoryMib != null ? nvms[0].memoryMib / 1024 : null);
+      v?.memoryMib != null ? v.memoryMib / 1024 : null, nvms[0]?.memoryMib != null ? nvms[0].memoryMib / 1024 : null,
+      vm?.memorySizeBytes != null ? vm.memorySizeBytes / GiB : null);
     return {
       extId: v4?.extId || null, name: v4?.name || v?.name, fromPe: Boolean(v),
       version: first(v?.version, v?.fileServerVersion, v?.afsVersion),
-      cluster: first(v?._cluster, clusterName(ctx, v4?.clusterExtId)),
-      nvms: first(v?.numVms, v?.nvmsCount, v?.numCalculatedNvms, nvms.length || null),
-      vcpus: first(v?.numVcpus, v?.vcpus, v?.numVcpusPerNvm, nvms[0]?.numVcpus),
+      cluster: first(v?._cluster, clusterName(ctx, v4?.clusterExtId), clusterName(ctx, vm?.cluster?.extId)),
+      nvms: first(v?.numVms, v?.nvmsCount, v?.numCalculatedNvms, nvms.length || null, vms.length || null),
+      vcpus: first(v?.numVcpus, v?.vcpus, v?.numVcpusPerNvm, nvms[0]?.numVcpus,
+        vm ? (vm.numSockets || 0) * (vm.numCoresPerSocket || 0) * (vm.numThreadsPerCore || 1) || null : null),
       memoryGiB: mem != null ? Number(mem) : null,
       clientNet: fsNetwork(v?.externalNetworks),
       storageNet: fsNetwork(v?.internalNetworks),
@@ -760,16 +768,25 @@ const PC_SECTIONS = [
       // Partages non lus (collecte d'avant le plan #24, ou en erreur) : pas de compte, plutôt qu'un 0 faux.
       const read = ctx.pc.one('v4_files_mount_targets') !== undefined;
       const shares = ctx.pc.list('v4_files_mount_targets');
+      const cols = [
+        [{ fr: 'Serveur de fichiers', en: 'File Server' }, f => f.name],
+        [{ fr: 'Version', en: 'Version' }, f => f.version],
+        [{ fr: 'Cluster', en: 'Cluster' }, f => f.cluster],
+        [{ fr: 'FSVM', en: 'FSVMs' }, f => f.nvms],
+        [{ fr: 'vCPU par FSVM', en: 'vCPUs per FSVM' }, f => f.vcpus],
+        [{ fr: 'Mémoire par FSVM', en: 'Memory per FSVM' }, f => (f.memoryGiB != null ? ctx.f.gb(f.memoryGiB) : null)],
+        [{ fr: 'Partages', en: 'Shares' }, f => (f.extId && read ? shares.filter(s => s.fileServerExtId === f.extId).length : null)],
+      ];
+      // Plan #29 : une colonne de détail que rien ne renseigne (la version sans le Prism Element) est
+      // retirée, et une note dit ce qui manque et pourquoi, plutôt qu'une rangée de tirets.
+      const detail = cols.slice(1, -1);
+      const lacking = detail.filter(([, get]) => fss.some(f => get(f) == null));
+      const kept = cols.filter(c => !detail.includes(c) || fss.some(f => c[1](f) != null));
+      const why = ctx.peCollected ? VFILERS_UNREAD : PE_ONLY;
       return {
-        columns: [
-          { fr: 'Serveur de fichiers', en: 'File Server' }, { fr: 'Version', en: 'Version' }, { fr: 'Cluster', en: 'Cluster' },
-          { fr: 'FSVM', en: 'FSVMs' }, { fr: 'vCPU par FSVM', en: 'vCPUs per FSVM' }, { fr: 'Mémoire par FSVM', en: 'Memory per FSVM' },
-          { fr: 'Partages', en: 'Shares' },
-        ],
-        rows: fss.map(f => ctx.row([
-          f.name, f.version, f.cluster, f.nvms, f.vcpus, f.memoryGiB != null ? ctx.f.gb(f.memoryGiB) : null,
-          f.extId && read ? shares.filter(s => s.fileServerExtId === f.extId).length : null,
-        ], 'api')),
+        columns: kept.map(([title]) => title),
+        rows: fss.map(f => ctx.row(kept.map(([, get]) => get(f)), 'api')),
+        note: lacking.length ? Object.fromEntries(['fr', 'en'].map(l => [l, `${lacking.map(([title]) => title[l]).join(', ')}${l === 'fr' ? ' : ' : ': '}${why[l]}.`])) : undefined,
       };
     },
   },

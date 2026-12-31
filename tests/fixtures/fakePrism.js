@@ -56,6 +56,8 @@ export function startFakePrism({ hosts = 1, flowEnabled = true, vpcs = false } =
       if (pathname.endsWith('/ahv/config/vms')) return Response.json({ data: [
         { name: 'PCVM-1', cluster: { extId: 'c-1' }, numSockets: 6, numCoresPerSocket: 1, memorySizeBytes: 26 * 2 ** 30,
           nics: [{ networkInfo: { ipv4Config: { ipAddress: { value: '10.0.0.50' } } } }] },
+        // Plan #29 : les FSVM de `files01`, reconnues à leur nom.
+        ...[1, 2, 3].map(i => ({ name: `NTNX-files01-${i}`, cluster: { extId: 'c-1' }, numSockets: 4, numCoresPerSocket: 1, memorySizeBytes: 12 * 2 ** 30 })),
         // Plan #29 : une VM dit quelle politique la protège ; à défaut, ses catégories le disent.
         { name: 'sql-01', cluster: { extId: 'c-1' }, categories: [{ extId: 'cat-sql' }], protectionPolicyState: { policy: { extId: 'pp-gold' } } },
         { name: 'sql-02', cluster: { extId: 'c-1' }, categories: [{ extId: 'cat-sql' }] },

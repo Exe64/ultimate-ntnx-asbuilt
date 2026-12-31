@@ -124,7 +124,7 @@ export function buildAsBuiltPatches(docx, model, {
     if (s.kind === 'table') {
       return [table(s.columns, s.rows.map(r => new TableRow({
         children: r.cells.map(c => cell([p(c == null || c === '' ? [gray(DASH, false)] : [new TextRun({ text: String(c) })])])),
-      })))];
+      }))), ...(s.note ? [p([gray(s.note)])] : [])];
     }
     if (s.kind === 'text') return String(s.text || '').split('\n').map(line => p([new TextRun({ text: line })]));
     if (s.kind === 'diagram') {

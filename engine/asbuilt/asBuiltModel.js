@@ -329,6 +329,8 @@ export function buildAsBuiltModel({
       rows: out?.rows || [],
       data: out?.data ?? null,
       text: out?.text ?? null,
+      // Ce qu'un tableau rempli n'a pas pu dire, et pourquoi (plan #29).
+      note: out?.note && !empty ? t(out.note) : null,
       untitled: section.untitled === true,
       empty, failure,
       emptyKind: why?.kind ?? null, emptyText: why?.text ?? null,

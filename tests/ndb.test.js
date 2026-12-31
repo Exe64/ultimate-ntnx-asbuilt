@@ -127,7 +127,8 @@ test('Files : aucun serveur → « Non configuré », y compris pour le réseau'
 
 test('Files : partages non lus → pas de compte (et pas un 0)', () => {
   const s = withFiles({ v4_file_servers: { data: [{ extId: 'fs-1', name: 'files01' }] } });
-  expect(section(s, 'pc.files').rows[0].cells[6]).toBe(null);
+  expect(section(s, 'pc.files').rows[0].cells).toEqual(['files01', null]);
+  expect(section(s, 'pc.files').note).toMatch(/^Version, Cluster, FSVM, vCPU par FSVM, Mémoire par FSVM : disponible avec/);
 });
 
 test('Files : PE lu mais vfilers absent → la raison le dit ; valeurs seules au lieu de listes → pas d\'erreur', () => {

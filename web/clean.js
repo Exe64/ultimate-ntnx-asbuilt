@@ -6,7 +6,8 @@ export function cleanModel(model) {
   return {
     ...model,
     sections: model.sections
-      .map(s => (s.kind === 'kv' ? { ...s, rows: s.rows.filter(r => has(r.value)) } : s))
+      // La note d'un tableau dit ce qui n'a pas été lu : elle part avec le reste du « Non collecté ».
+      .map(s => (s.kind === 'kv' ? { ...s, rows: s.rows.filter(r => has(r.value)) } : s.note ? { ...s, note: null } : s))
       .filter(s => !(s.empty && s.emptyKind === 'uncollected') && !(s.kind === 'kv' && !s.rows.length && !s.empty)),
   };
 }

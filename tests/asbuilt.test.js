@@ -155,6 +155,7 @@ test('collecte sur un Prism auto-signé → bundle → .docx', async () => {
     expect(all.sections.filter(x => x.chapter === 'files').map(x => x.id)).toEqual(['pc.files', 'pc.filesnet', 'pc.filesshares', 'pc.filessnapshots', 'pc.filesreplication', 'pc.filesquotas']);
     expect(all.chapters.map(c => c.id)).toEqual(['intro', 'pc', 'sec', 'files', 'ndb', 'env', 'host', 'cfg', 'annex']);
     expect(fcells('pc.files')).toEqual([['files01', '5.1', 'Gondor', 3, 4, '12.00 Go', 2]]);
+    expect(all.sections.find(x => x.id === 'pc.files').note).toBeNull();
     expect(fcells('pc.filesnet')).toEqual([['files01', '10.0.1.11, 10.0.1.12, 10.0.1.13 gw 10.0.1.1', '10.0.0.71 gw 10.0.0.1', '10.0.0.2', 'pool.ntp.org', 'gondor.local']]);
     expect(fcells('pc.filesshares')).toEqual([
       ['users', 'files01', 'SMB, NFS', 'Répertoires personnels', '500.00 Go', 'Oui', 'Oui', 'Oui'],
@@ -238,7 +239,14 @@ test('PC seul : le document se passe du Prism Element', async () => {
     // Files sans PE (plan #24) : le PC donne serveurs et partages ; version, FSVM, réseau et AD attendent le PE.
     const all = buildAsBuiltModel({ bundle, lang: 'fr', enabled: null }).sections;
     const fget = (id) => all.find(x => x.id === id);
-    expect(fget('pc.files').rows.map(r => r.cells)).toEqual([['files01', null, null, null, null, null, 2]]);
+    // Plan #29 : sans le PE, les FSVM viennent de l'inventaire des VM ; la version, qu'il est seul à
+    // connaître, quitte le tableau et une note le dit — sauf « sans retouche ».
+    expect(fget('pc.files').columns).toEqual(['Serveur de fichiers', 'Cluster', 'FSVM', 'vCPU par FSVM', 'Mémoire par FSVM', 'Partages']);
+    expect(fget('pc.files').rows.map(r => r.cells)).toEqual([['files01', 'Gondor', 3, 4, '12.00 Go', 2]]);
+    expect(fget('pc.files').note).toBe('Version : disponible avec les identifiants Prism Element.');
+    expect(cleanModel({ sections: all }).sections.find(x => x.id === 'pc.files').note).toBeNull();
+    expect(await textOf(await generateAsBuiltDocx(docx, buildAsBuiltModel({ bundle, lang: 'en', enabled: null }), { template: TEMPLATE, outputType: 'nodebuffer', lang: 'en' })))
+      .toContain('Version: available with Prism Element credentials.');
     expect(fget('pc.filesnet').emptyText).toBe('Non collecté — disponible avec les identifiants Prism Element');
     expect(fget('pc.filesshares').rows.length).toBe(2);
 
