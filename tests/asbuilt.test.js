@@ -126,6 +126,18 @@ test('collecte sur un Prism auto-signé → bundle → .docx', async () => {
     // Plan #6 : nouvelles sections, et aucun secret (clé du certificat, secret CHAP, mot de passe du proxy).
     expect(JSON.stringify(bundle)).not.toMatch(/k-sslkey|k-sslpass|k-chap|k-proxy/);
     expect(cells('cfg.syslog')).toEqual([['siem', '10.0.0.9', 514, 'UDP', 'AUDIT (INFO)']]);
+    // Revue du plan #29 : un compte ne s'affirme que s'il est su.
+    const dp = (pcData) => buildAsBuiltModel({ bundle: { ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, ...pcData } } }, lang: 'fr' }).sections
+      .find(x => x.id === 'pc.dataprotection').rows.map(r => r.cells.slice(4));
+    const vmsOf = (...more) => ({ v4_vms: { data: [...bundle.pc.data.v4_vms.data, ...more] } });
+    // Une VM qui porte la catégorie mais se déclare non protégée ne compte pas.
+    expect(dp(vmsOf({ name: 'ad-02', categories: [{ extId: 'cat-dc' }], protectionType: 'UNPROTECTED' }))[1]).toEqual([0, 0]);
+    // Un autre hyperviseur dans le parc : ses VM ne sont pas dans `v4_vms`, zéro ne prouve rien.
+    expect(dp({ v4_clusters: { data: bundle.pc.data.v4_clusters.data.map(c => ({ ...c, config: { ...c.config, hypervisorTypes: ['ESXI'] } })) } }).map(r => r[0])).toEqual([3, null, null]);
+    // `$expand` ignoré (aucun champ `associations`) : volume groups non comptés.
+    expect(dp({ v4_category_associations: { data: [{ extId: 'cat-sql' }] } }).map(r => r[1])).toEqual([null, null, null]);
+    // Politique sans catégorie : rien à compter par catégorie.
+    expect(dp({ v4_protection_policies: { data: [{ extId: 'pp-x', name: 'Explicit' }] } })).toEqual([[0, null]]);
     expect(cells('cfg.proxy')).toEqual([['proxy', '10.0.0.8', 3128, 'HTTP, HTTPS', 'svc']]);
     expect(kv('cfg.certificate')).toMatchObject({ Sujet: 'CN=localhost', 'Émetteur': 'CN=localhost', 'Algorithme de clé': 'RSA_2048' });
     expect(kv('cfg.certificate')["Valide jusqu'au"]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -268,6 +280,11 @@ test('PC seul : le document se passe du Prism Element', async () => {
     expect(SECTIONS.some(x => x.id === 'cfg.bonds')).toBe(false);
     // Une liste de sections enregistrée avant le plan #29 cite encore `cfg.bonds` : identifiant ignoré.
     expect(buildAsBuiltModel({ bundle, lang: 'fr', enabled: ['cfg.vswitches', 'cfg.bonds'] }).sections.map(x => x.id)).toEqual(['cfg.vswitches']);
+    // Revue du plan #29 : ni bridge ni interface pour rapprocher, le nom du virtual switch suffit — une seule ligne.
+    const bare = { ...bundle.clusters[0].data, v4_host_nics: undefined,
+      v4_virtual_switches: { data: bundle.clusters[0].data.v4_virtual_switches.data.map(v => ({ ...v, clusters: v.clusters.map(c => ({ ...c, hosts: c.hosts.map(({ internalBridgeName, ...h }) => h) })) })) } };
+    expect(buildAsBuiltModel({ bundle: { ...bundle, clusters: [{ ...bundle.clusters[0], data: bare }] }, lang: 'fr' })
+      .sections.find(x => x.id === 'cfg.vswitches').rows.map(r => r.cells.slice(0, 4))).toEqual([['vs0', 'gondor-1', null, 'br0-up']]);
     // Virtual switches non lus : le bond garde sa ligne.
     const { v4_virtual_switches, ...noVs } = bundle.clusters[0].data;
     expect(buildAsBuiltModel({ bundle: { ...bundle, pc: { ...bundle.pc, data: { ...bundle.pc.data, v4_virtual_switches: undefined } }, clusters: [{ ...bundle.clusters[0], data: noVs }] }, lang: 'fr' })

@@ -134,7 +134,7 @@ export function compareCollections(before, after, { lang = 'fr', catalog = SECTI
     summary.push([sb.title, perimeter, counts.added, counts.removed, counts.changed]);
     sections.push({
       ...sb, kind: 'table', columns: [t.element, t.field, t.before, t.after],
-      rows: rows.map(cells => ({ cells, provenance: 'api' })), empty: false, emptyKind: null, emptyText: null, data: null,
+      rows: rows.map(cells => ({ cells, provenance: 'api' })), empty: false, emptyKind: null, emptyText: null, data: null, note: null,
     });
   };
 

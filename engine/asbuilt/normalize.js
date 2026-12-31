@@ -269,14 +269,14 @@ function vswitchesFrom(list, clusterUuid, nodes, nodePorts) {
 
 /**
  * Plan #29 — un seul tableau réseau par nœud : chaque ligne de virtual switch reçoit le nom et l'état
- * LACP de son bond, reconnu sur le même hôte à son nom (`<bridge>-up`) ou à une interface commune.
+ * LACP de son bond, reconnu sur le même hôte à son nom (`<bridge>-up`), à son virtual switch ou à une interface commune.
  * Un bond sans virtual switch lu (liste en erreur) garde sa ligne.
  */
 function withBonds(vswitches, bonds) {
   const left = new Set(bonds);
   const rows = vswitches.map(v => {
     const bond = bonds.find(b => left.has(b) && b.node === v.node
-      && (b.name === `${v.bridge}-up` || b.nicNames.some(n => v.nicNames.includes(n))));
+      && (b.name === `${v.bridge}-up` || (b.vswitch && b.vswitch === v.name) || b.nicNames.some(n => v.nicNames.includes(n))));
     if (!bond) return { ...v, bond: null, lacp: null };
     left.delete(bond);
     return { ...v, bond: bond.name, lacp: bond.lacp, bondMode: v.bondMode || bond.type };

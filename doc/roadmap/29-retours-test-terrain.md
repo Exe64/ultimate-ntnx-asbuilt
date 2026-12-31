@@ -64,12 +64,12 @@ Lot 2, compléments (release 0.7.0) :
 
 ## Étapes
 
-- [ ] Étape 1 — Inventaire des formes (spec v4, puis lab pour ce qu'il a) : politiques de protection, containers, règles microseg et groupes, overlays et VPC, rsyslog du PC, associations de catégories, détail serveur Files (API files récentes, `vfilers`) (M · standard → Sonnet)
-- [ ] Étape 2 — Lot 1 · 5.10 : compression et son délai (XS · standard → Sonnet)
-- [ ] Étape 3 — Lot 1 · 2.12 : catégories en clair, RPO, rétention, VM et VG protégés (M · standard → Sonnet)
-- [ ] Étape 4 — Lot 1 · 4.1 : colonnes Files remplies, ou retirées avec mention (S · standard → Sonnet)
-- [ ] Étape 5 — Lot 1 · 2.7 : comptes locaux retirés (XS · standard → Sonnet)
-- [ ] Étape 6 — Lot 1 · 5.3.5 / 5.3.6 : fusion, `cfg.bonds` supprimée ; listes de sections enregistrées, comparaison de collectes, sommaire du site (S · standard → Sonnet)
+- [x] Étape 1 — Inventaire des formes (spec v4, puis lab pour ce qu'il a) : politiques de protection, containers, règles microseg et groupes, overlays et VPC, rsyslog du PC, associations de catégories, détail serveur Files (API files récentes, `vfilers`) (M · standard → Sonnet)
+- [x] Étape 2 — Lot 1 · 5.10 : compression et son délai (XS · standard → Sonnet)
+- [x] Étape 3 — Lot 1 · 2.12 : catégories en clair, RPO, rétention, VM et VG protégés (M · standard → Sonnet)
+- [x] Étape 4 — Lot 1 · 4.1 : colonnes Files remplies, ou retirées avec mention (S · standard → Sonnet)
+- [x] Étape 5 — Lot 1 · 2.7 : comptes locaux retirés (XS · standard → Sonnet)
+- [x] Étape 6 — Lot 1 · 5.3.5 / 5.3.6 : fusion, `cfg.bonds` supprimée ; listes de sections enregistrées, comparaison de collectes, sommaire du site (S · standard → Sonnet)
 - [ ] Étape 7 — Lot 2 · syslog du Prism Central : collecte et `pc.syslog` (S · standard → Sonnet)
 - [ ] Étape 8 — Lot 2 · règles Flow en section décochée (M · standard → Sonnet)
 - [ ] Étape 9 — Lot 2 · overlays, SNAT, préfixes et DNS des VPC (M · standard → Sonnet)
@@ -114,18 +114,60 @@ sur une plateforme : le lab ne porte aucun de ces objets.
 Mode `autonomous`. Le lab ne porte aucun des objets concernés : les sections se vérifient sur des fixtures
 écrites d'après la spec (étape 1), puis sur la plateforme du testeur après chaque release.
 
+### Prérequis pour les tests
+
+```bash
+echo "=== Go To The Repository ==="
+cd /srv/dev/ultimate-ntnx-asbuilt
+
+echo "=== Install Dependencies From The Lockfile ==="
+npm ci
+```
+
 ### Procédure de test
 
-À rédiger à l'étape 🧪 Tests.
+Lot 1 (étapes 2 à 6). Tout se joue sur le faux Prism des tests (`tests/fixtures/fakePrism.js`), dont les
+réponses suivent les formes de l'inventaire.
+
+```bash
+echo "=== Run The Whole Test Suite ==="
+npx bun test
+```
+
+**Résultats attendus :** `0 fail`. Les assertions du lot 1 sont dans `tests/asbuilt.test.js` (repère « Plan #29 ») :
+
+| Test | Section | Attendu |
+|------|---------|---------|
+| T1 | `cfg.containeropts` | `Post-process (1 h)` (délai 3600 s), `Inline` (délai 0), `Non` (désactivée) |
+| T2 | `cfg.containers` | Capacité réservée `1.00 To` lue sous `logicalExplicitReservedCapacityBytes` |
+| T3 | `pc.dataprotection` | `Gold · App: SQL · 1 h · local 24, distant 12 · 3 · 3` ; `Rollup · App: AD · 15 min · local 7 j, distant 4 sem. · 0 · 0` ; `Sync · Hosts: Fast, cat-unknown · Synchrone · — · 0 · 0` ; sans associations lues, VG vide et non 0 ; `k-noise` absent du bundle |
+| T4 | `pc.files` sans PE | Colonnes sans « Version » ; `files01 · Gondor · 3 · 4 · 12.00 Go · 2` ; note « Version : disponible avec les identifiants Prism Element. » ; note absente en « sans retouche » ; note présente dans le .docx anglais |
+| T5 | `pc.files` avec PE | `files01 · 5.1 · Gondor · 3 · 4 · 12.00 Go · 2`, sans note |
+| T6 | `pc.identity`, `sec.localusers` | Seul `gandalf@gondor.local` (LDAP) en 2.7 ; `admin` en 3.6 seulement |
+| T7 | `cfg.vswitches` | `vs0 · gondor-1 · br0 · br0-up · Balance-TCP (LACP) · Négocié · 9000 · eth0 (25G)` ; `cfg.bonds` absente du catalogue ; identifiant `cfg.bonds` d'une liste enregistrée ignoré ; bond gardé si les virtual switches ne sont pas lus |
+| T8 | Page web | Sommaire sans « Bonds et uplinks », test du site vert |
+
+Le vérificateur lit en plus les sept tableaux rendus par un script de lecture ponctuel (collecte sur le faux
+Prism, PC seul en français et en anglais, puis avec le Prism Element), non conservé dans le dépôt.
 
 ### Résultats joués et vérifiés
 
 | Date | Test | Attendu | Observé | Verdict |
 |------|------|---------|---------|---------|
+| 2026-12-31 | Base avant modification, `npx bun test` | Tout vert | 62 pass, 0 fail, 858 expect() | ✅ PASS |
+| 2026-12-31 | Lot 1, `npx bun test` (exécuteur) | 0 fail, T1 à T8 | 62 pass, 0 fail, 872 expect() | ✅ PASS |
+| 2026-12-31 | Lot 1, vérificateur indépendant : suite, sept tableaux rendus (PC seul fr et en, avec PE), page web | T1 à T8 ; aucune erreur de collecte sur les clés du lot | 62 pass, 0 fail ; 21 tableaux identiques à l'attendu ; `cfg.bonds` hors catalogue ; « Bonds et uplinks » absent du site | ✅ PASS |
 
 ## Journal de session
 
 ### Session 2026-12-30
 - ✅ Fait : cadrage des huit retours, relevé du code, issue #29 et plan créés.
-- 📋 Prochain : étape 1, inventaire des formes.
-- 🚧 Blocages : aucun. Risque : rien n'est vérifiable sur le lab, la validation réelle passe par le testeur.
+- 🚧 Risque : rien n'est vérifiable sur le lab, la validation réelle passe par le testeur.
+
+### Session 2026-12-31
+- ✅ Fait : étape 1, inventaire sur les SDK officiels (tableau « Inventaire »).
+- ✅ Fait : étapes 2 à 6 (lot 1). Compression et réserve lues sous leur nom v4 ; politiques de protection
+  (catégories, `schedule`, VM par `protectionPolicyState`, VG par associations de catégories) ; Files complété
+  par l'inventaire des VM (FSVM `NTNX-<serveur>-<n>`), note de tableau pour ce que seul le PE sait ; comptes
+  locaux retirés de 2.7 ; bonds fusionnés dans « Réseau détaillé », `cfg.bonds` supprimée.
+- 📋 Prochain : release 0.6.1, puis lot 2 (étapes 7 à 10).

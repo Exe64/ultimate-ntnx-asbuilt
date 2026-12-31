@@ -103,3 +103,17 @@ test('rapport .docx rendu dans le template, sans marqueur résiduel', async () =
   for (const s of ["Rapport d'écarts", 'Synthèse des écarts', 'VLAN-100', 'Rivendell', 'Ligne ajoutée']) expect(xml).toContain(s);
   expect(compareFileName(model)).toMatch(/^ecarts_.+_2026-11-18\.docx$/);
 });
+
+// Revue du plan #29 : la note d'un tableau (« Version : disponible avec… ») ne suit pas son rapport d'écarts.
+test('le rapport d\'écarts ne reprend pas la note du tableau comparé', () => {
+  const withShares = (n, at) => {
+    const b = structuredClone(fixtureBundle);
+    b.pc.data.v4_file_servers = { data: [{ extId: 'fs-1', name: 'files01' }] };
+    b.pc.data.v4_files_mount_targets = { data: Array.from({ length: n }, (_, i) => ({ fileServerExtId: 'fs-1', name: `s${i}` })) };
+    return exported(b, at);
+  };
+  const { model } = compareCollections(withShares(1, '2026-05-01T10:00:00.000Z'), withShares(2, '2026-11-18T10:00:00.000Z'), { lang: 'fr' });
+  const files = byId(model, 'pc.files')[0];
+  expect(cells(files)).toEqual([['files01', 'Partages', '1', '2']]);
+  expect(files.note).toBeNull();
+});

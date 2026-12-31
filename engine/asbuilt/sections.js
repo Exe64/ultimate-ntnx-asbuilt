@@ -160,6 +160,7 @@ const compressionLabel = (ctx, c) => (c.compression !== true || c.compressionDel
   : c.compressionDelaySecs > 0 ? `Post-process (${ctx.f.duration(c.compressionDelaySecs)})` : 'Inline');
 
 const PE_ONLY = { fr: 'disponible avec les identifiants Prism Element', en: 'available with Prism Element credentials' };
+const PE_SILENT = { fr: 'non renseigné par le Prism Element', en: 'not reported by Prism Element' };
 const VFILERS_UNREAD = { fr: 'serveurs Files non lus sur le Prism Element (vfilers_v1)', en: 'Files servers not read from Prism Element (vfilers_v1)' };
 
 // Valeurs Files (spec files v4.0) : locales à ces sections, `USER` y désigne un compte et non un usage
@@ -513,18 +514,23 @@ const PC_SECTIONS = [
     build: (ctx) => {
       const pol = ctx.pc.list('v4_protection_policies');
       if (!pol.length) return null;
-      // Une clé non lue ne compte rien : mieux vaut une case vide qu'un zéro faux.
+      // Une clé non lue ne compte rien : mieux vaut une case vide qu'un zéro faux. Des associations
+      // sans aucun champ `associations` : le PC a ignoré `$expand`, rien n'a été compté.
       const vms = ctx.pc.one('v4_vms') !== undefined ? ctx.pc.list('v4_vms') : null;
-      const assoc = ctx.pc.one('v4_category_associations') !== undefined
-        ? new Map(ctx.pc.list('v4_category_associations').map(c => [c.extId, c.associations || []])) : null;
-      // Une VM dit elle-même quelle politique la protège ; sans cet état, on s'en remet à ses catégories.
+      const cats = ctx.pc.list('v4_category_associations');
+      const assoc = cats.some(c => c.associations) ? new Map(cats.map(c => [c.extId, c.associations || []])) : null;
+      // `v4_vms` ne liste que les VM AHV : sur un parc qui compte un autre hyperviseur, zéro ne prouve rien.
+      const ahvOnly = ctx.pc.list('v4_clusters').every(c => (c.config?.hypervisorTypes || []).every(h => h === 'AHV'));
+      // Une VM dit elle-même quelle politique la protège. Ses catégories ne servent que si elle ne dit
+      // rien de sa protection (API antérieure à ces champs) : une VM déclarée non protégée ne compte pas.
       const protects = (p, ids, v) => (v.protectionPolicyState?.policy?.extId
         ? v.protectionPolicyState.policy.extId === p.extId
-        : (v.categories || []).some(c => ids.includes(c.extId)));
+        : !v.protectionType && (v.categories || []).some(c => ids.includes(c.extId)));
+      const vmCount = (p, ids) => { const n = vms ? vms.filter(v => protects(p, ids, v)).length : null; return n || (ahvOnly ? n : null); };
       // ponytail: un volume group porté par deux catégories d'une même politique compte double ;
-      // l'exact demande un appel par volume group (`/category-associations`).
-      const vgs = (ids) => ids.flatMap(id => assoc.get(id) || []).filter(a => a.resourceType === 'VOLUMEGROUP')
-        .reduce((n, a) => n + (a.count || 0), 0);
+      // l'exact demande un appel par volume group (`/category-associations`). Sans catégorie, rien à compter.
+      const vgCount = (ids) => (assoc && ids.length ? ids.flatMap(id => assoc.get(id) || []).filter(a => a.resourceType === 'VOLUMEGROUP')
+        .reduce((n, a) => n + (a.count || 0), 0) : null);
       return {
         columns: [
           { fr: 'Nom', en: 'Name' }, { fr: 'Catégories', en: 'Categories' },
@@ -536,7 +542,7 @@ const PC_SECTIONS = [
           const { rpo, retention } = protectionSchedule(ctx, p);
           return ctx.row([
             p.name, categoryNames(ctx, ids.map(extId => ({ extId }))), rpo, retention,
-            vms ? vms.filter(v => protects(p, ids, v)).length : null, assoc ? vgs(ids) : null,
+            vmCount(p, ids), vgCount(ids),
           ], 'api');
         }),
       };
@@ -783,7 +789,9 @@ const PC_SECTIONS = [
       const detail = cols.slice(1, -1);
       const lacking = detail.filter(([, get]) => fss.some(f => get(f) == null));
       const kept = cols.filter(c => !detail.includes(c) || fss.some(f => c[1](f) != null));
-      const why = ctx.peCollected ? VFILERS_UNREAD : PE_ONLY;
+      // Un serveur que le PE a décrit sans ce champ n'est pas « non lu » : la raison suit ce qui manque.
+      const unread = fss.some(f => !f.fromPe && detail.some(([, get]) => get(f) == null));
+      const why = !unread ? PE_SILENT : ctx.peCollected ? VFILERS_UNREAD : PE_ONLY;
       return {
         columns: kept.map(([title]) => title),
         rows: fss.map(f => ctx.row(kept.map(([, get]) => get(f)), 'api')),
