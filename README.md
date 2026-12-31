@@ -33,9 +33,9 @@ illustrated with diagrams drawn from the actual configuration.
 - **Read-only**: a read-only Prism account is enough; nothing is changed on the environment.
 - **Multi-cluster**: every cluster registered on Prism Central is detected and documented.
 - **Prism Central is enough**: the v4 APIs cover the document; Prism Element credentials are an optional add-on.
-- **What the install decided**: uplink bonds and LACP, network segmentation, VM placement and startup rules, blocks, storage resiliency, Prism Central backup, LCM settings and access rights.
+- **What the install decided**: uplink bonds and LACP, network segmentation, VM placement and startup rules, blocks, storage resiliency, Prism Central backup, LCM settings, access rights, remote syslog of the clusters and of Prism Central, Flow VPCs with their overlay subnets.
 - **Nutanix Files and NDB**: file servers, shares, snapshots, replication and quotas from Prism Central; Nutanix Database Service clusters, networks, profiles, SLAs, time machines and databases from the NDB appliance (optional). Both chapters are unticked by default.
-- **Optional context sections**: storage and alert policies, STIG compliance, Flow Virtual Networking, catalog, iSCSI clients, Witness, remote support, unprotected VMs.
+- **Optional context sections**: storage and alert policies, STIG compliance, Flow Virtual Networking, Flow security policy rules (one line per flow), catalog, iSCSI clients, Witness, remote support, unprotected VMs.
 - **Automatic diagrams**: virtual network, physical cabling (from LLDP/CDP) and more, drawn from the collected data.
 - **Your branding**: layout driven by an editable Word template.
 - **Change report**: compare two exported collections and get what changed, as a Word document.
