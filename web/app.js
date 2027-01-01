@@ -6,7 +6,7 @@ import { CHAPTERS, SECTIONS } from '../engine/asbuilt/sections';
 import { withDiagrams, renderDiagram } from './diagrams';
 import { cleanModel } from './clean';
 import { checkTemplate } from './templateCheck';
-import { buildExport, parseExport, exportFileName } from './exportFile';
+import { buildExport, parseExport, exportFileName, readInputs, writeInputs } from './exportFile';
 import { compareCollections, compareFileName } from '../engine/asbuilt/compare';
 import { version } from '../package.json';
 import { startI18n, setLang, browserLang } from './i18n';
@@ -107,20 +107,6 @@ function saved(text, path) {
       onclick: () => post('/api/reveal', { path }).catch(err => status(err.message || String(err), true)),
     }),
   ]));
-}
-
-// Saisies de l'étape 3, hors template : ce qu'un export garde et ce qu'un nouveau rendu doit rendre.
-const fields = (form) => [...form.elements].filter(e => e.name && e.type !== 'file');
-const readInputs = (form) => ({
-  values: Object.fromEntries(fields(form).filter(e => e.type !== 'checkbox').map(e => [e.name, e.value])),
-  checked: fields(form).filter(e => e.type === 'checkbox' && e.checked).map(e => (e.name === 'section' ? e.value : e.name)),
-});
-function writeInputs(form, inputs) {
-  if (!inputs?.values || !Array.isArray(inputs.checked)) return;
-  for (const e of fields(form)) {
-    if (e.type === 'checkbox') e.checked = inputs.checked.includes(e.name === 'section' ? e.value : e.name);
-    else if (inputs.values[e.name] != null) e.value = inputs.values[e.name];
-  }
 }
 
 $('connect').addEventListener('submit', (ev) => {
@@ -285,14 +271,14 @@ $('importFile').addEventListener('change', async (ev) => {
 });
 
 // A collection and its inputs back on screen: an imported file, or the work saved before an update.
-async function restore({ bundle: imported, inputs }) {
+async function restore({ bundle: imported, inputs, appVersion }) {
   ({ bundle } = await post('/api/import', { bundle: imported, ignoreSSL: $('connect').elements.ignoreSSL.checked }));
   $('doc').hidden = true;
   renderPeStep();
   renderPeStates();
   $('ndb').hidden = false;   // une collecte reprise peut encore recevoir (ou refaire) NDB
   renderDocumentStep();
-  writeInputs($('generate'), inputs);
+  writeInputs($('generate'), inputs, appVersion);
   applyLang($('generate').elements.lang.value);   // the collection's document language wins
 }
 
