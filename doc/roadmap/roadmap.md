@@ -1,7 +1,7 @@
 # Roadmap Ultimate As-Built
 
 > Backlog actif. L'historique détaillé est archivé dans `_archives/`.
-> Dernière mise à jour : 2026-12-31.
+> Dernière mise à jour : 2027-01-01.
 
 ## Contexte
 
@@ -27,6 +27,8 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
   [`24-files-detaille-et-ndb.md`](24-files-detaille-et-ndb.md)
 - **[Issue: #30] `#30` — Différentiel de mise à jour produit à chaque release** 🟢 medium · XS — CI : une release n'est « latest » qu'une fois ses fichiers Windows attachés, pour que le `.patch` soit produit.
   [`30-patch-mise-a-jour-ci.md`](30-patch-mise-a-jour-ci.md)
+- **[Issue: #31] `#31` — Sections nouvelles décochées à la relecture d'une collecte** 🟢 medium · S — Une collecte relue (import, reprise après mise à jour) laisse aux sections ajoutées depuis leur réglage par défaut.
+  [`31-sections-nouvelles-decochees.md`](31-sections-nouvelles-decochees.md)
 - **[Issue: #22] `#22` — Barre collée et retour en haut** 🟢 low · S — Navigation à portée sur la page web.
   [`22-barre-collee-haut-de-page.md`](22-barre-collee-haut-de-page.md)
 - **[Issue: #25] `#25` — Faisabilité NKP** 🔴 low · L — Étude : décrire NKP dans l'as-built. Attend le plan #24.
