@@ -2,8 +2,8 @@
 plan:
   id: '30'
   name: 30-patch-mise-a-jour-ci.md
-  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/30-patch-mise-a-jour-ci.md
-status: active
+  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/done/30-patch-mise-a-jour-ci.md
+status: done
 date: 2026-12-31
 description: >
   CI : une release n'est marquée « latest » qu'une fois ses fichiers Windows attachés, pour que le
@@ -64,8 +64,8 @@ de patch pour les v0.3.1 et v0.3.2.
 ## Étapes
 
 - [x] Étape 1 — `ci.yml` : release créée sans « latest », marquée par le job Windows une fois complète si elle est la plus récente (XS · standard → Sonnet)
-- [ ] 🧪 Tests — Rédiger et exécuter la procédure de test
-- [ ] ✅ Validation — Vérifier les résultats des tests et clôturer
+- [x] 🧪 Tests — Rédiger et exécuter la procédure de test
+- [x] ✅ Validation — Vérifier les résultats des tests et clôturer
 
 ## Décisions techniques
 
@@ -144,7 +144,7 @@ gh run view "$(gh run list --branch "$TAG" --limit 1 --json databaseId -q '.[0].
 | 2026-12-31 | Relecture contradictoire du changement, puis vérification des constats | Aucun défaut | 2 constats. Réfuté : `--latest=false` ignoré faute de marque explicite sur la v0.7.0 (documentation et trois dépôts publics disent l'inverse ; non prouvé sur ce dépôt). Confirmé (mineur) : une release non marquée ne laissait aucune trace dans le journal | ❌ → corrigé |
 | 2026-12-31 | T6 (exécuteur), après ajout du message, de la ligne « latest so far » et de `tr -d '\r'` | Voir T6 | Tag le plus haut : 1 appel, LF comme CRLF ; tag ancien : 0 appel et message ; liste vide : 0 appel, code 0 ; `gh release list` en échec : code 1 | ✅ PASS |
 | 2026-12-31 | T4 (exécuteur), après le push de `9ff2c57` et `9a69e2d` | Run de `main` vert | Run 53008215439 : `test` success, `release` et `desktop-windows` skipped | ✅ PASS |
-| — | T5 | `.patch` attaché, « latest so far » = release précédente | À jouer à la prochaine release | ⏳ |
+| 2027-01-01 | T5 (exécuteur), release v0.7.1, run 53159510837 | Voir T5 | `stable-win-x64-283utixr4ln5d.patch` attaché (19 330 octets, 11 fichiers en tout) ; `283utixr4ln5d` est l'empreinte du build de la v0.7.0 ; journal : « Generating Patch file », aucun « no previous release found », `latest so far: v0.7.0, newest published: v0.7.1` ; v0.7.1 marquée « Latest » après le job Windows | ✅ PASS |
 
 ## Journal de session
 
@@ -155,3 +155,8 @@ gh run view "$(gh run list --branch "$TAG" --limit 1 --json databaseId -q '.[0].
 - ✅ Fait : commits `9ff2c57` (ci) et `9a69e2d` (plan) poussés sur `main`, T4 PASS. v0.7.0 marquée « latest »
   explicitement (elle l'était déjà de fait).
 - 📋 Prochain : T5 à la prochaine release, puis ✅ Validation. Le plan reste ouvert d'ici là.
+
+### Session 2027-01-01
+- ✅ Fait : T5 joué sur la release v0.7.1 (plan #31) : différentiel produit et attaché, « latest » posé par le
+  job Windows. Toute la procédure est PASS.
+- ✅ Validé le 2027-01-01 sur la release v0.7.1 ; plan clos, issue #30 fermée.

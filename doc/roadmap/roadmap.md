@@ -25,10 +25,6 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
   [`16-comparaison-collectes.md`](16-comparaison-collectes.md)
 - **[Issue: #24] `#24` — Nutanix Files détaillé et NDB** 🟢 medium · L — Serveurs, partages, protection et quotas Files depuis le PC ; plateforme, profils, SLA, time machines et bases NDB par une étape facultative.
   [`24-files-detaille-et-ndb.md`](24-files-detaille-et-ndb.md)
-- **[Issue: #30] `#30` — Différentiel de mise à jour produit à chaque release** 🟢 medium · XS — CI : une release n'est « latest » qu'une fois ses fichiers Windows attachés, pour que le `.patch` soit produit.
-  [`30-patch-mise-a-jour-ci.md`](30-patch-mise-a-jour-ci.md)
-- **[Issue: #31] `#31` — Sections nouvelles décochées à la relecture d'une collecte** 🟢 medium · S — Une collecte relue (import, reprise après mise à jour) laisse aux sections ajoutées depuis leur réglage par défaut.
-  [`31-sections-nouvelles-decochees.md`](31-sections-nouvelles-decochees.md)
 - **[Issue: #22] `#22` — Barre collée et retour en haut** 🟢 low · S — Navigation à portée sur la page web.
   [`22-barre-collee-haut-de-page.md`](22-barre-collee-haut-de-page.md)
 - **[Issue: #25] `#25` — Faisabilité NKP** 🔴 low · L — Étude : décrire NKP dans l'as-built. Attend le plan #24.
@@ -81,6 +77,10 @@ Backlog consolidé : plans nommés d'après leur issue GitHub (voir `doc/roadmap
   [`23-emplacement-fichiers-et-libelles-gabarit.md`](done/23-emplacement-fichiers-et-libelles-gabarit.md)
 - **[Issue: #27] `#27` — Inventaire des licences appliquées** (2026-12-18) 🔵 — « List applied license inventory » (`licensing /config/licenses`) collecté : licences, quantités, clusters consommateurs et échéances au PC, « Licences appliquées » par cluster ; release v0.5.1, validé sur PC réel.
   [`27-inventaire-licences.md`](done/27-inventaire-licences.md)
+- **[Issue: #30] `#30` — Différentiel de mise à jour produit à chaque release** (2027-01-01) 🔵 — CI : une release n'est marquée « latest » qu'une fois ses fichiers Windows attachés ; le `.patch` est produit et attaché, vérifié sur la v0.7.1.
+  [`30-patch-mise-a-jour-ci.md`](done/30-patch-mise-a-jour-ci.md)
+- **[Issue: #31] `#31` — Sections nouvelles décochées à la relecture d'une collecte** (2027-01-01) 🔵 — Une collecte relue (import, reprise après mise à jour) laisse leur réglage par défaut aux sections qu'elle ne connaissait pas : liste des cases connues dans le fichier, table figée pour les collectes jusqu'à la v0.7.0 ; release v0.7.1.
+  [`31-sections-nouvelles-decochees.md`](done/31-sections-nouvelles-decochees.md)
 
 ---
 

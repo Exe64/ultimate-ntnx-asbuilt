@@ -2,8 +2,8 @@
 plan:
   id: '31'
   name: 31-sections-nouvelles-decochees.md
-  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/31-sections-nouvelles-decochees.md
-status: active
+  link: https://github.com/Exe64/ultimate-ntnx-asbuilt/blob/main/doc/roadmap/done/31-sections-nouvelles-decochees.md
+status: done
 date: 2027-01-01
 description: >
   Une collecte relue (import ou reprise après mise à jour) ne décoche plus les sections ajoutées
@@ -76,9 +76,9 @@ dans le fichier) :
 ## Étapes
 
 - [x] Étape 1 — Règle de relecture (`web/exportFile.js`, `web/app.js`), table figée et tests qui échouent avant la correction (S · standard → Sonnet)
-- [ ] Étape 2 — Release 0.7.1, sur accord explicite (XS · standard → Sonnet)
-- [ ] 🧪 Tests — Rédiger et exécuter la procédure de test
-- [ ] ✅ Validation — Vérifier les résultats des tests et clôturer
+- [x] Étape 2 — Release 0.7.1, sur accord explicite (XS · standard → Sonnet)
+- [x] 🧪 Tests — Rédiger et exécuter la procédure de test
+- [x] ✅ Validation — Vérifier les résultats des tests et clôturer
 
 ## Décisions techniques
 
@@ -161,7 +161,7 @@ Tests ajoutés : `tests/inputs.test.js` (3 tests : T3, T4, table avec une sectio
 | 2027-01-01 | Vérificateur indépendant, itération 2 : suite, table (95 cases, réparties 58 / 21 / 13 / 3) contre 17 tags, fichier ancien de chaque tag avec une section future, versions et fichiers malformés, 10 mutations, build | Aucun défaut de comportement | Conforme : 68 pass ; table égale au formulaire de la v0.7.0 ; 0 écart sur 17 tags ; section future laissée à son défaut. 1 faiblesse de test : 3 erreurs de table (ligne perdue, deux fautes de frappe) non détectées. 2 remarques sans effet sur une version publiée (build entre deux tags ; `known` contredisant `checked`) | ✅ PASS |
 | 2027-01-01 | Durcissement du test (exécuteur) : le nombre de cases inconnues est comparé aux 95 cases de la table | Les 3 erreurs de table détectées | Chacune : 2 pass, 1 fail ; table rétablie : 68 pass, 0 fail, 965 expect() | ✅ PASS |
 | — | Page réelle dans un navigateur | Import d'une collecte ancienne à l'écran | Non joué : aucun navigateur piloté dans cette session | ⏳ |
-| — | T6 | Release 0.7.1 | À jouer après l'étape 2 | ⏳ |
+| 2027-01-01 | T6 (exécuteur), release v0.7.1 (`ce74ffb`), run 53159510837 | Release publiée et « Latest » | `test`, `release`, `desktop-windows` success ; 11 fichiers attachés ; v0.7.1 « Latest » ; T5 du plan #30 PASS | ✅ PASS |
 
 ## Journal de session
 
@@ -172,4 +172,8 @@ Tests ajoutés : `tests/inputs.test.js` (3 tests : T3, T4, table avec une sectio
 - ✅ Fait : vérificateur indépendant, itération 1 FAIL sur un défaut réel (section ajoutée après la v0.7.0) ;
   table complétée, test T9 ajouté.
 - ✅ Fait : itération 2 du vérificateur PASS ; test de la table durci sur sa remarque.
-- 📋 Prochain : commit sur accord, puis étape 2 (release 0.7.1).
+- ✅ Fait : commits `2992bee` (correctif) et `1eddd11` (plan) poussés sur `main`.
+- ✅ Fait : étape 2. Commit `ce74ffb`, tag `v0.7.1` poussé, release publiée par la CI, T6 PASS.
+- ⚠️ Non joué : la page réelle dans un navigateur et le redémarrage réel d'une mise à jour.
+- ✅ Validé le 2027-01-01 sur les tests et la release v0.7.1, sans contrôle à l'écran ni mise à jour réelle
+  (voir ci-dessus) ; plan clos, issue #31 fermée.
